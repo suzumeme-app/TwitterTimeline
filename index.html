@@ -3,156 +3,169 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>経済ニュース</title>
+<meta name="theme-color" content="#f4f6fa">
+<title>Econ News</title>
 <style>
-  :root {
-    --bg: #0d1117;
-    --panel: #151b23;
-    --panel2: #1b232d;
-    --line: #263040;
-    --text: #e6edf3;
-    --sub: #8b97a6;
-    --accent: #5eb0ff;
-    --rt: #7ee0a7;
-    --h: calc(100vh - 72px);
-    --h: calc(100dvh - 72px);
-  }
-  * { box-sizing: border-box; }
-  [hidden] { display: none !important; }
-  html, body { margin: 0; height: 100%; }
-  body {
-    background: var(--bg); color: var(--text);
-    font-family: "Hiragino Sans", "Noto Sans JP", "Yu Gothic", system-ui, sans-serif;
-    font-size: 14px;
-  }
-  a { color: var(--accent); text-decoration: none; }
-  a:hover { text-decoration: underline; }
-  button, select, input {
-    font: inherit; color: var(--text);
-    background: var(--panel); border: 1px solid var(--line);
-    border-radius: 6px; padding: 6px 10px;
-  }
-  button { cursor: pointer; }
-  button:hover { border-color: var(--accent); }
-  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+:root{--bg:#f4f6fa;--panel:#fff;--text:#202633;--muted:#778091;--line:#e5e9f0;--accent:#4778e8;--soft:#edf2ff;--shadow:0 8px 28px rgba(28,42,70,.07);--danger:#d84c4c;--long:#15966b;--h:calc(100vh - 128px);--h:calc(100dvh - 128px)}
+[data-theme="dark"]{--bg:#141820;--panel:#1e2530;--text:#edf1f7;--muted:#9aa5b5;--line:#333d4b;--accent:#83a8ff;--soft:#293750;--shadow:0 8px 28px rgba(0,0,0,.22);--danger:#ff7777;--long:#4ac99a}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Noto Sans JP",sans-serif;transition:background .2s,color .2s}
+button{border:0;cursor:pointer;font:inherit;color:inherit;background:none}
+a{color:var(--accent);text-decoration:none}a:hover{text-decoration:underline}
+svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;display:block}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 
-  header {
-    height: 48px; display: flex; align-items: center; gap: 10px;
-    padding: 0 16px; border-bottom: 1px solid var(--line);
-  }
-  header h1 { font-size: 15px; font-weight: 600; margin: 0; margin-right: auto; }
-  #status { font-size: 12px; color: var(--sub); }
-  header select, header button { font-size: 13px; padding: 5px 10px; }
+header{height:68px;padding:0 clamp(16px,4vw,48px);display:flex;align-items:center;justify-content:space-between;background:var(--panel);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}
+.brand{font-size:19px;font-weight:750;letter-spacing:.02em}.brand span{color:var(--accent)}
+.head-actions{display:flex;gap:9px;align-items:center}
+.status{color:var(--muted);font-size:12px;margin-right:6px}
+.icon-btn{width:40px;height:40px;border-radius:12px;background:var(--bg);display:grid;place-items:center}
+.icon-btn:hover,.small-icon:hover{background:var(--soft)}
+.icon-btn.spin svg{animation:spin 1s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.icon-btn.spin svg{animation:none}}
 
-  .tabs { display: none; padding: 8px 16px 0; gap: 6px; overflow-x: auto; }
-  .tabs button { white-space: nowrap; }
-  .tabs button.active { background: var(--accent); border-color: var(--accent); color: #04121f; }
+.tabs{display:none;padding:12px clamp(16px,4vw,48px) 0;gap:8px;overflow-x:auto}
+.tabs button{white-space:nowrap;padding:8px 14px;border-radius:9px;background:var(--panel);border:1px solid var(--line);font-size:13px}
+.tabs button.active{background:var(--accent);border-color:var(--accent);color:#fff}
 
-  main {
-    display: grid; grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 12px; padding: 12px 16px;
-  }
-  .col {
-    background: var(--panel); border: 1px solid var(--line); border-radius: 8px;
-    height: var(--h); display: flex; flex-direction: column; overflow: hidden; min-width: 0;
-  }
-  .col h2 {
-    margin: 0; padding: 10px 12px; font-size: 13px; font-weight: 600;
-    color: var(--sub); border-bottom: 1px solid var(--line);
-  }
-  .errs { padding: 6px 12px; font-size: 11px; color: #ffb4a8; background: #2a1a1a; border-bottom: 1px solid var(--line); line-height: 1.5; }
-  .body { flex: 1; overflow-y: auto; }
-  .empty { padding: 16px 12px; font-size: 12px; color: var(--sub); line-height: 1.7; }
+main{max-width:1800px;margin:0 auto;padding:24px clamp(16px,4vw,48px) 24px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px}
+.col{background:var(--panel);border:1px solid var(--line);border-radius:17px;box-shadow:var(--shadow);height:var(--h);display:flex;flex-direction:column;overflow:hidden;min-width:0}
+.col-head{display:flex;align-items:baseline;justify-content:space-between;gap:8px;padding:15px 19px;border-bottom:1px solid var(--line)}
+.col-head h2{margin:0;font-size:16px;font-weight:700;min-width:0;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.col-edit{width:30px;height:30px;border-radius:8px;display:grid;place-items:center;color:var(--muted);flex:none;align-self:center;margin:-4px -6px -4px 0}
+.col-edit:hover{background:var(--soft);color:var(--accent)}
+.col-edit svg{width:16px;height:16px;stroke-width:2}
+.col-count{color:var(--muted);font-size:12px;flex:none}
+.errs{padding:8px 19px;font-size:12px;line-height:1.5;color:var(--danger);background:color-mix(in srgb,var(--danger) 10%,transparent);border-bottom:1px solid var(--line)}
+.body{flex:1;overflow-y:auto}
+.empty{padding:22px 19px;font-size:13px;color:var(--muted);line-height:1.7}
 
-  .post { padding: 10px 12px; border-bottom: 1px solid var(--line); }
-  .post:last-child { border-bottom: 0; }
-  .rt { font-size: 11px; color: var(--rt); margin-bottom: 4px; }
-  .phead { display: flex; align-items: center; gap: 8px; }
-  .avatar { width: 28px; height: 28px; border-radius: 50%; flex: none; background: var(--panel2); }
-  .who { min-width: 0; flex: 1; display: flex; gap: 6px; align-items: baseline; overflow: hidden; white-space: nowrap; }
-  .name { font-weight: 600; overflow: hidden; text-overflow: ellipsis; }
-  .handle { color: var(--sub); font-size: 12px; overflow: hidden; text-overflow: ellipsis; }
-  .time { font-size: 12px; color: var(--sub); flex: none; }
-  .reply { font-size: 11px; color: var(--sub); margin-top: 4px; }
-  .text { margin-top: 6px; line-height: 1.6; white-space: pre-wrap; overflow-wrap: anywhere; }
-  .media { display: grid; gap: 4px; margin-top: 8px; border-radius: 8px; overflow: hidden; }
-  .media.m1 { grid-template-columns: 1fr; }
-  .media.m2, .media.m3, .media.m4 { grid-template-columns: 1fr 1fr; }
-  .mi { position: relative; display: block; background: var(--panel2); aspect-ratio: 16 / 10; }
-  .m1 .mi { aspect-ratio: auto; max-height: 260px; }
-  .mi img { width: 100%; height: 100%; object-fit: cover; display: block; }
-  .mi.video::after {
-    content: "▶"; position: absolute; inset: 0; display: grid; place-items: center;
-    font-size: 26px; color: #fff; background: rgba(0,0,0,.28);
-  }
-  .quote { margin-top: 8px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel2); }
-  .qwho { font-size: 12px; color: var(--sub); }
-  .qtext { margin-top: 2px; font-size: 13px; line-height: 1.5; overflow-wrap: anywhere; white-space: pre-wrap; }
-  .card { display: block; margin-top: 8px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; color: var(--text); }
-  .card:hover { border-color: var(--accent); text-decoration: none; }
-  .ctitle { font-size: 13px; line-height: 1.4; }
-  .cdomain { font-size: 11px; color: var(--sub); margin-top: 2px; }
+.post{padding:14px 19px;border-bottom:1px solid var(--line)}
+.post:last-child{border-bottom:0}
+.rt{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--long);margin-bottom:6px;font-weight:600}
+.rt svg{width:14px;height:14px;stroke-width:2}
+.phead{display:flex;align-items:center;gap:10px}
+.avatar{width:32px;height:32px;border-radius:50%;flex:none;background:var(--bg)}
+.who{min-width:0;flex:1;display:flex;gap:6px;align-items:baseline;overflow:hidden;white-space:nowrap}
+.name{font-weight:700;font-size:14px;overflow:hidden;text-overflow:ellipsis}
+.handle{color:var(--muted);font-size:12px;overflow:hidden;text-overflow:ellipsis}
+.time{font-size:12px;color:var(--muted);flex:none}
+.reply{font-size:12px;color:var(--muted);margin-top:6px}
+.text{margin-top:8px;font-size:14px;line-height:1.65;white-space:pre-wrap;overflow-wrap:anywhere}
+.media{display:grid;gap:4px;margin-top:10px;border-radius:12px;overflow:hidden;border:1px solid var(--line)}
+.media.m1{grid-template-columns:1fr}
+.media.m2,.media.m3,.media.m4{grid-template-columns:1fr 1fr}
+.mi{position:relative;display:block;background:var(--bg);aspect-ratio:16/10}
+.m1 .mi{aspect-ratio:auto;max-height:280px}
+.mi img{width:100%;height:100%;object-fit:cover;display:block}
+.mi.video::after{content:"▶";position:absolute;inset:0;display:grid;place-items:center;font-size:26px;color:#fff;background:rgba(0,0,0,.3)}
+.quote{margin-top:10px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--bg)}
+.qwho{font-size:12px;color:var(--muted)}
+.qtext{margin-top:2px;font-size:13px;line-height:1.55;overflow-wrap:anywhere;white-space:pre-wrap}
+.card{display:flex;align-items:center;gap:12px;margin-top:10px;padding:10px;border:1px solid var(--line);border-radius:12px;color:var(--text);transition:border-color .15s}
+.card:hover{border-color:color-mix(in srgb,var(--accent) 45%,var(--line));text-decoration:none}
+.cthumb{width:84px;height:84px;flex:none;border-radius:8px;object-fit:cover;background:var(--bg);display:block}
+.cbody{min-width:0;flex:1}
+.ctitle{font-size:13px;line-height:1.45;font-weight:600;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
+.cdomain{font-size:12px;color:var(--muted);margin-top:3px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 
-  dialog {
-    background: var(--panel); color: var(--text); border: 1px solid var(--line);
-    border-radius: 10px; padding: 0; width: min(580px, 94vw); max-height: 88vh; max-height: 88dvh;
-  }
-  dialog[open] { display: flex; flex-direction: column; }
-  dialog::backdrop { background: rgba(0,0,0,.6); }
-  .dlgHead { display: flex; align-items: center; justify-content: space-between; padding: 12px 16px; border-bottom: 1px solid var(--line); }
-  .dlgHead h2 { margin: 0; font-size: 15px; }
-  #settingsBody { padding: 4px 16px 16px; overflow-y: auto; }
-  .sec { padding: 14px 0; border-bottom: 1px solid var(--line); }
-  .sec:last-child { border-bottom: 0; }
-  .sec h3 { margin: 0 0 8px; font-size: 13px; color: var(--sub); font-weight: 600; }
-  .chk { display: flex; align-items: center; gap: 8px; padding: 4px 0; }
-  .chk input { width: 16px; height: 16px; padding: 0; }
-  .nameInput { width: 100%; font-weight: 600; margin-bottom: 8px; }
-  .chips { display: flex; flex-direction: column; gap: 6px; margin-bottom: 8px; }
-  .chip { display: flex; align-items: center; gap: 8px; padding: 4px 6px 4px 10px; background: var(--panel2); border: 1px solid var(--line); border-radius: 6px; }
-  .chip span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
-  .chip select { padding: 3px 6px; font-size: 12px; }
-  .chip .x { padding: 2px 9px; font-size: 16px; line-height: 1.2; }
-  .addrow { display: flex; gap: 6px; }
-  .addrow input { flex: 1; min-width: 0; }
-  .msg { font-size: 12px; color: #ffb4a8; margin-top: 6px; min-height: 1em; }
-  textarea { width: 100%; height: 120px; font: 12px/1.5 ui-monospace, Menlo, monospace; color: var(--text); background: var(--panel2); border: 1px solid var(--line); border-radius: 6px; padding: 8px; resize: vertical; }
-  .btnrow { display: flex; gap: 6px; margin-top: 8px; }
-  .notice { font-size: 12px; color: var(--rt); margin-top: 6px; min-height: 1em; }
+/* 設定パネル */
+.settings-panel{position:fixed;right:clamp(16px,4vw,48px);top:76px;width:min(330px,calc(100vw - 32px));padding:18px;background:var(--panel);border:1px solid var(--line);border-radius:15px;box-shadow:var(--shadow);z-index:10;display:none}
+.settings-panel.open{display:block}
+.settings-panel h3{margin:0 0 14px;font-size:16px}
+.setting-row{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:11px 6px;border-top:1px solid var(--line);font-size:13px}
+.setting-label{display:flex;align-items:center;gap:10px}
+.setting-label svg{width:18px;height:18px;stroke:var(--accent);stroke-width:2;flex:none}
+.setting-item{width:100%;border-radius:0;color:var(--text);font-size:13px;text-align:left}
+.setting-item:hover{background:var(--soft)}
+.setting-row select{border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--text);padding:7px 8px;font:inherit;font-size:12px;outline:none}
+.switch{width:42px;height:24px;border-radius:20px;background:var(--line);position:relative;cursor:pointer;flex:none}
+.switch:after{content:"";position:absolute;width:18px;height:18px;border-radius:50%;background:#fff;top:3px;left:3px;transition:.2s}
+.switch.on{background:var(--accent)}
+.switch.on:after{left:21px}
 
-  @media (max-width: 800px) {
-    .tabs { display: flex; }
-    main { grid-template-columns: 1fr; padding: 8px 16px; }
-    .col { display: none; }
-    .col.active { display: flex; }
-    :root { --h: calc(100vh - 128px); --h: calc(100dvh - 128px); }
-    #status { display: none; }
-  }
+/* モーダル */
+dialog{border:1px solid var(--line);border-radius:18px;background:var(--panel);color:var(--text);padding:0;width:min(600px,calc(100% - 24px));max-height:92vh;max-height:92dvh;box-shadow:0 20px 70px rgba(0,0,0,.28)}
+dialog[open]{display:flex;flex-direction:column}
+dialog::backdrop{background:rgba(8,13,22,.62);backdrop-filter:blur(3px)}
+.modal-head{padding:18px 23px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;background:var(--panel)}
+.modal-head h2{font-size:18px;margin:0}
+.close{color:var(--muted);font-size:25px;line-height:1}
+.modal-body{padding:6px 23px 4px;overflow-y:auto;flex:1}
+.modal-foot{padding:14px 23px;border-top:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;gap:9px}
+.hint{color:var(--muted);font-size:12px}
+.primary{background:var(--accent);color:#fff;padding:11px 20px;border-radius:10px;font-weight:650}
+.sec{padding:16px 0;border-bottom:1px solid var(--line)}
+.sec:last-child{border-bottom:0}
+.field-label{display:block;font-size:12px;color:var(--muted);margin-bottom:7px}
+input[type=text],input:not([type]){width:100%;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--text);padding:11px 12px;font:inherit;font-size:14px;outline:none}
+input:focus{border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 15%,transparent)}
+.nameInput{font-weight:700;margin-bottom:10px}
+.chips{display:grid;gap:8px;margin-bottom:10px}
+.chip{display:flex;align-items:center;gap:8px;padding:5px 6px 5px 12px;background:var(--bg);border:1px solid var(--line);border-radius:10px}
+.chip span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;font-size:14px}
+.chip select{border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--text);padding:6px 8px;font:inherit;font-size:12px;outline:none;max-width:120px}
+.small-icon{width:34px;height:34px;border-radius:9px;background:var(--panel);display:grid;place-items:center;flex:none}
+.small-icon svg{width:18px;height:18px;stroke-width:2}
+.small-icon.danger{color:var(--danger)}
+.addrow{display:flex;gap:8px}
+.addrow input{flex:1;min-width:0}
+.addrow .primary{padding:0 18px;font-size:14px}
+.msg{font-size:12px;color:var(--danger);margin-top:7px;min-height:1em}
+
+.toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:#202633;color:#fff;padding:10px 16px;border-radius:10px;font-size:13px;z-index:20;opacity:0;pointer-events:none;transition:.2s}
+.toast.show{opacity:1}
+
+@media(max-width:800px){
+  header{height:60px}
+  .status{display:none}
+  .tabs{display:flex}
+  main{grid-template-columns:1fr;padding-top:14px}
+  .col{display:none}
+  .col.active{display:flex}
+  .settings-panel{top:68px}
+  :root{--h:calc(100vh - 150px);--h:calc(100dvh - 150px)}
+}
 </style>
 </head>
 <body>
 
 <header>
-  <h1>経済ニュース</h1>
-  <span id="status"></span>
-  <select id="interval" aria-label="自動更新の間隔">
-    <option value="0">手動のみ</option>
-    <option value="1">1分ごと</option>
-    <option value="3">3分ごと</option>
-    <option value="5">5分ごと</option>
-    <option value="10">10分ごと</option>
-    <option value="30">30分ごと</option>
-  </select>
-  <button id="reload">全て更新</button>
-  <button id="openSettings">設定</button>
+  <div class="brand">ECON <span>NEWS</span></div>
+  <div class="head-actions">
+    <span class="status" id="status"></span>
+    <button class="icon-btn" id="reloadBtn" title="全て更新" aria-label="全て更新"><svg viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/></svg></button>
+    <button class="icon-btn" id="settingsBtn" title="設定" aria-label="設定"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button>
+  </div>
 </header>
 <nav class="tabs" id="tabs"></nav>
 <main id="cols"></main>
 
-<dialog id="settings" aria-label="設定">
-  <div class="dlgHead"><h2>設定</h2><button id="closeSettings">閉じる</button></div>
-  <div id="settingsBody"></div>
+<div class="settings-panel" id="settingsPanel">
+  <h3>設定</h3>
+  <div class="setting-row"><span class="setting-label"><svg viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg>ダークモード</span><div class="switch" id="themeSwitch" role="switch" tabindex="0" aria-label="ダークモード"></div></div>
+  <div class="setting-row"><span class="setting-label"><svg viewBox="0 0 24 24"><path d="M17 1l4 4-4 4"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><path d="M7 23l-4-4 4-4"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg>リポストを表示</span><div class="switch" id="repostSwitch" role="switch" tabindex="0" aria-label="リポストを表示"></div></div>
+  <div class="setting-row"><span class="setting-label"><svg viewBox="0 0 24 24"><path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 6 6v3"/></svg>返信を表示</span><div class="switch" id="replySwitch" role="switch" tabindex="0" aria-label="返信を表示"></div></div>
+  <div class="setting-row"><span class="setting-label"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>自動更新</span>
+    <select id="interval" aria-label="自動更新の間隔">
+      <option value="0">手動のみ</option><option value="1">1分ごと</option><option value="3">3分ごと</option>
+      <option value="5">5分ごと</option><option value="10">10分ごと</option><option value="30">30分ごと</option>
+    </select></div>
+  <button type="button" class="setting-row setting-item" id="accountsBtn"><span class="setting-label"><svg viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>アカウント管理</span></button>
+  <button type="button" class="setting-row setting-item" id="exportBtn"><span class="setting-label"><svg viewBox="0 0 24 24"><path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M5 19h14"/></svg>保存</span></button>
+  <button type="button" class="setting-row setting-item" id="importBtn"><span class="setting-label"><svg viewBox="0 0 24 24"><path d="M12 15V4M7.5 8.5 12 4l4.5 4.5M5 19h14"/></svg>インポート</span></button>
+  <input type="file" id="importFile" accept="application/json" hidden>
+</div>
+
+<dialog id="accountsDlg" aria-label="アカウント管理">
+  <div class="modal-head"><h2>アカウント管理</h2><button class="close" type="button" id="closeAccounts" aria-label="閉じる">×</button></div>
+  <div class="modal-body" id="accountsBody"></div>
+  <div class="modal-foot"><span class="hint" id="accountsHint"></span><button type="button" class="primary" id="doneAccounts">閉じる</button></div>
 </dialog>
+
+<div class="toast" id="toast"></div>
 
 <script>
 /* ============================================================
@@ -161,18 +174,18 @@
 const API_BASE = "https://api.fxtwitter.com/2/profile/";
 const API_SUFFIX = "/statuses";
 const STORAGE_KEY = "econ-news-v1";
+const THEME_KEY = "econNewsTheme";
 const MAX_PER_LIST = 10;      // 1リストに入れられるアカウント数
 const MAX_POSTS = 60;         // 1列に表示する投稿数
 /* ============================================================ */
 
-const cols = document.getElementById("cols");
-const tabs = document.getElementById("tabs");
-const statusEl = document.getElementById("status");
-const intervalSel = document.getElementById("interval");
-const dlg = document.getElementById("settings");
-const settingsBody = document.getElementById("settingsBody");
-
+const $ = id => document.getElementById(id);
+const cols = $("cols"), tabs = $("tabs"), statusEl = $("status");
 const INTERVALS = [0, 1, 3, 5, 10, 30];
+
+const ICON_REPOST = '<svg viewBox="0 0 24 24"><path d="M17 1l4 4-4 4"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><path d="M7 23l-4-4 4-4"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg>';
+const ICON_EDIT = '<svg viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L8 18l-4 1 1-4Z"/></svg>';
+const ICON_CLOSE = '<svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>';
 
 function el(tag, cls, text) {
   const e = document.createElement(tag);
@@ -182,6 +195,28 @@ function el(tag, cls, text) {
 }
 function pad(n) { return String(n).padStart(2, "0"); }
 function safeUrl(u) { return typeof u === "string" && /^https?:\/\//.test(u) ? u : null; }
+
+let toastTimer = null;
+function showToast(msg, ms = 2200) {
+  const t = $("toast");
+  t.textContent = msg;
+  t.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove("show"), ms);
+}
+
+/* ---------- テーマ ---------- */
+function setTheme(dark) {
+  document.documentElement.dataset.theme = dark ? "dark" : "light";
+  $("themeSwitch").classList.toggle("on", dark);
+  $("themeSwitch").setAttribute("aria-checked", String(dark));
+  const m = document.querySelector('meta[name="theme-color"]');
+  if (m) m.content = dark ? "#1e2530" : "#f4f6fa";
+  try { localStorage.setItem(THEME_KEY, dark ? "dark" : "light"); } catch (e) { /* 無視 */ }
+}
+function loadTheme() {
+  try { return localStorage.getItem(THEME_KEY) === "dark"; } catch (e) { return false; }
+}
 
 /* ---------- 状態の保存と読み込み ---------- */
 function defaultState() {
@@ -237,7 +272,6 @@ let refreshing = false;
 let rerun = null;
 let dirty = false;
 let focusList = -1;
-let notice = "";
 
 function changed() { saveState(); dirty = true; }
 
@@ -266,13 +300,14 @@ function allHandles() {
 }
 
 async function refreshAll(force) {
-  if (refreshing) { rerun = rerun || force; if (force) rerun = true; else if (rerun == null) rerun = false; return; }
+  if (refreshing) { rerun = rerun === true || force ? true : false; return; }
   const handles = allHandles();
   for (const k of [...cache.keys()]) if (!handles.includes(k)) cache.delete(k);
   const targets = force ? handles : handles.filter(h => !cache.has(h));
   if (targets.length === 0) { renderFeeds(); return; }
 
   refreshing = true;
+  $("reloadBtn").classList.add("spin");
   setStatus("更新中…");
   renderFeeds();
   let idx = 0;
@@ -285,6 +320,7 @@ async function refreshAll(force) {
   };
   await Promise.all([worker(), worker(), worker()]);
   refreshing = false;
+  $("reloadBtn").classList.remove("spin");
   const d = new Date();
   setStatus("最終更新 " + pad(d.getHours()) + ":" + pad(d.getMinutes()));
   renderFeeds();
@@ -303,7 +339,6 @@ function fmtTime(ts) {
   if (s < 86400) return Math.floor(s / 3600) + "時間前";
   return (d.getMonth() + 1) + "/" + d.getDate() + " " + pad(d.getHours()) + ":" + pad(d.getMinutes());
 }
-
 function shortUrl(u) {
   const s = u.replace(/^https?:\/\//, "");
   return s.length > 32 ? s.slice(0, 32) + "…" : s;
@@ -326,7 +361,10 @@ function postEl(p) {
   const pu = safeUrl(p.url);
 
   if (p.reposted_by) {
-    a.appendChild(el("div", "rt", "↻ " + (p.reposted_by.name || p.reposted_by.screen_name || "") + " がリポスト"));
+    const r = el("div", "rt");
+    r.innerHTML = ICON_REPOST;
+    r.appendChild(el("span", null, (p.reposted_by.name || p.reposted_by.screen_name || "") + " がリポスト"));
+    a.appendChild(r);
   }
 
   const au = p.author || {};
@@ -395,8 +433,17 @@ function postEl(p) {
   if (p.card && p.card.title && safeUrl(p.card.url)) {
     const c = el("a", "card");
     c.href = p.card.url; c.target = "_blank"; c.rel = "noopener noreferrer";
-    c.appendChild(el("div", "ctitle", p.card.title));
-    if (p.card.domain) c.appendChild(el("div", "cdomain", p.card.domain));
+    const ci = p.card.image && safeUrl(p.card.image.url);
+    if (ci && !items.length) {   // 投稿に写真・動画があるときは重複を避ける
+      const th = el("img", "cthumb");
+      th.src = ci; th.alt = ""; th.loading = "lazy"; th.referrerPolicy = "no-referrer";
+      th.onerror = () => th.remove();
+      c.appendChild(th);
+    }
+    const cb = el("div", "cbody");
+    cb.appendChild(el("div", "ctitle", p.card.title));
+    if (p.card.domain) cb.appendChild(el("div", "cdomain", p.card.domain));
+    c.appendChild(cb);
     a.appendChild(c);
   }
   return a;
@@ -429,7 +476,15 @@ function renderColumns() {
   if (activeTab >= state.lists.length) activeTab = 0;
   state.lists.forEach((l, i) => {
     const col = el("section", "col" + (i === activeTab ? " active" : ""));
-    col.appendChild(el("h2", null, l.name));
+    const head = el("div", "col-head");
+    const edit = el("button", "col-edit");
+    edit.type = "button";
+    edit.innerHTML = ICON_EDIT;
+    edit.title = "リスト名を変更";
+    edit.setAttribute("aria-label", l.name + " の名前を変更");
+    edit.onclick = () => openAccounts(i);
+    head.append(el("h2", null, l.name), el("span", "col-count"), edit);
+    col.appendChild(head);
     const errs = el("div", "errs");
     errs.hidden = true;
     col.appendChild(errs);
@@ -455,10 +510,11 @@ function renderFeeds() {
     const { posts, errs, pending } = feedFor(i);
     errBox.textContent = errs.map(e => "@" + e.h + ": " + e.msg).join(" / ");
     errBox.hidden = errs.length === 0;
+    col.querySelector(".col-count").textContent = posts.length ? posts.length + " 件" : "";
     const st = body.scrollTop;
     body.replaceChildren();
     if (l.accounts.length === 0) {
-      body.appendChild(el("div", "empty", "「設定」からアカウントを追加してください。"));
+      body.appendChild(el("div", "empty", "設定の「アカウント管理」からアカウントを追加してください。"));
     } else if (posts.length === 0) {
       body.appendChild(el("div", "empty", pending || refreshing ? "読み込み中…" : "表示できる投稿がありません。"));
     } else {
@@ -468,32 +524,84 @@ function renderFeeds() {
   });
 }
 
-/* ---------- 設定画面 ---------- */
-function checkbox(label, value, onChange) {
-  const w = el("label", "chk");
-  const c = document.createElement("input");
-  c.type = "checkbox"; c.checked = value;
-  c.onchange = () => onChange(c.checked);
-  w.append(c, el("span", null, label));
-  return w;
+/* ---------- 設定パネル ---------- */
+const switchSyncs = [];
+function bindSwitch(node, get, set) {
+  const upd = () => { node.classList.toggle("on", get()); node.setAttribute("aria-checked", String(get())); };
+  switchSyncs.push(upd);
+  node.onclick = () => { set(!get()); upd(); };
+  node.onkeydown = e => { if (e.key === " " || e.key === "Enter") { e.preventDefault(); node.click(); } };
+  upd();
 }
+bindSwitch($("themeSwitch"), () => document.documentElement.dataset.theme === "dark", v => setTheme(v));
+bindSwitch($("repostSwitch"), () => state.showReposts, v => { state.showReposts = v; saveState(); renderFeeds(); });
+bindSwitch($("replySwitch"), () => state.showReplies, v => { state.showReplies = v; saveState(); renderFeeds(); });
 
-function renderSettings() {
-  settingsBody.replaceChildren();
+const panel = $("settingsPanel");
+$("settingsBtn").onclick = e => { e.stopPropagation(); panel.classList.toggle("open"); };
+document.addEventListener("click", e => {
+  if (!panel.contains(e.target) && !$("settingsBtn").contains(e.target)) panel.classList.remove("open");
+});
+document.addEventListener("keydown", e => { if (e.key === "Escape") panel.classList.remove("open"); });
 
-  const opt = el("section", "sec");
-  opt.appendChild(el("h3", null, "表示"));
-  opt.appendChild(checkbox("リポストを表示する", state.showReposts, v => { state.showReposts = v; changed(); }));
-  opt.appendChild(checkbox("返信を表示する", state.showReplies, v => { state.showReplies = v; changed(); }));
-  settingsBody.appendChild(opt);
+$("interval").value = String(state.interval);
+$("interval").onchange = () => { state.interval = Number($("interval").value); saveState(); resetTimer(); };
 
+$("exportBtn").onclick = () => {
+  const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url; a.download = "econ-news-settings.json";
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  showToast("設定を保存しました");
+};
+$("importBtn").onclick = () => $("importFile").click();
+$("importFile").onchange = () => {
+  const f = $("importFile").files[0];
+  $("importFile").value = "";
+  if (!f) return;
+  const r = new FileReader();
+  r.onload = () => {
+    try {
+      state = sanitize(JSON.parse(String(r.result)));
+      saveState();
+      $("interval").value = String(state.interval);
+      switchSyncs.forEach(f => f());   // スイッチの表示を読み込んだ設定に合わせる
+      renderColumns(); renderFeeds(); resetTimer(); refreshAll(true);
+      panel.classList.remove("open");
+      showToast("インポートしました");
+    } catch (e) {
+      showToast("読み込めませんでした。ファイルを確認してください。", 3200);
+    }
+  };
+  r.onerror = () => showToast("ファイルを開けませんでした。", 3200);
+  r.readAsText(f);
+};
+
+/* ---------- アカウント管理 ---------- */
+const dlg = $("accountsDlg");
+function renderAccounts() {
+  const body = $("accountsBody");
+  body.replaceChildren();
   state.lists.forEach((l, i) => {
     const sec = el("section", "sec");
+    const lab = el("label", "field-label", "リスト" + (i + 1) + " の名前");
+    lab.htmlFor = "name-" + i;
     const name = el("input", "nameInput");
+    name.id = "name-" + i;
     name.value = l.name; name.maxLength = 20;
-    name.setAttribute("aria-label", "リスト" + (i + 1) + "の名前");
-    name.onchange = () => { l.name = name.value.trim() || "リスト" + (i + 1); changed(); };
-    sec.appendChild(name);
+    name.oninput = () => {
+      const v = name.value.trim();
+      if (!v) return;
+      l.name = v;
+      changed();
+      const h2 = cols.children[i] && cols.children[i].querySelector("h2");
+      if (h2) h2.textContent = v;
+      if (tabs.children[i]) tabs.children[i].textContent = v;
+    };
+    name.onchange = () => { if (!name.value.trim()) name.value = l.name; };
+    sec.append(lab, name);
 
     const chips = el("div", "chips");
     l.accounts.forEach((h, k) => {
@@ -510,11 +618,14 @@ function renderSettings() {
         if (!state.lists[j].accounts.some(a => a.toLowerCase() === h.toLowerCase()) && state.lists[j].accounts.length < MAX_PER_LIST) {
           state.lists[j].accounts.push(h);
         }
-        changed(); renderSettings();
+        changed(); renderAccounts();
       };
-      const del = el("button", "x", "×");
+      const del = el("button", "small-icon danger");
+      del.type = "button";
+      del.innerHTML = ICON_CLOSE;
+      del.title = "削除";
       del.setAttribute("aria-label", "@" + h + " を削除");
-      del.onclick = () => { l.accounts.splice(k, 1); changed(); renderSettings(); };
+      del.onclick = () => { l.accounts.splice(k, 1); changed(); renderAccounts(); };
       chip.append(mv, del);
       chips.appendChild(chip);
     });
@@ -524,7 +635,9 @@ function renderSettings() {
     const inp = el("input");
     inp.id = "add-" + i;
     inp.placeholder = "@アカウント名 かプロフィールURL";
-    const btn = el("button", null, "追加");
+    inp.setAttribute("aria-label", l.name + " にアカウントを追加");
+    const btn = el("button", "primary", "追加");
+    btn.type = "button";
     const msg = el("div", "msg");
     const add = () => {
       const h = normalizeHandle(inp.value);
@@ -532,65 +645,41 @@ function renderSettings() {
       if (l.accounts.some(a => a.toLowerCase() === h.toLowerCase())) { msg.textContent = "すでに追加されています。"; return; }
       if (l.accounts.length >= MAX_PER_LIST) { msg.textContent = "1つのリストに追加できるのは" + MAX_PER_LIST + "件までです。"; return; }
       l.accounts.push(h);
-      changed(); focusList = i; renderSettings();
+      changed(); focusList = i; renderAccounts();
     };
     btn.onclick = add;
     inp.onkeydown = e => { if (e.key === "Enter" && !e.isComposing) { e.preventDefault(); add(); } };
     row.append(inp, btn);
     sec.append(row, msg);
-    settingsBody.appendChild(sec);
+    body.appendChild(sec);
   });
-
-  const bk = el("section", "sec");
-  bk.appendChild(el("h3", null, "バックアップ（設定の書き出しと読み込み）"));
-  const ta = document.createElement("textarea");
-  ta.value = JSON.stringify(state, null, 2);
-  ta.setAttribute("aria-label", "設定のJSON");
-  const row = el("div", "btnrow");
-  const cp = el("button", null, "コピー");
-  const imp = el("button", null, "この内容で読み込む");
-  const note = el("div", "notice", notice);
-  cp.onclick = () => {
-    navigator.clipboard.writeText(ta.value)
-      .then(() => { note.textContent = "コピーしました。"; })
-      .catch(() => { ta.select(); note.textContent = "選択しました。手動でコピーしてください。"; });
-  };
-  imp.onclick = () => {
-    try {
-      state = sanitize(JSON.parse(ta.value));
-      changed();
-      notice = "読み込みました。";
-      renderSettings();
-    } catch (e) {
-      note.textContent = "読み込めませんでした。JSONの形式を確認してください。";
-    }
-  };
-  row.append(cp, imp);
-  bk.append(ta, row, note);
-  settingsBody.appendChild(bk);
-  notice = "";
+  $("accountsHint").textContent = "1リスト" + MAX_PER_LIST + "件まで";
 
   if (focusList >= 0) {
-    const f = document.getElementById("add-" + focusList);
+    const f = $("add-" + focusList);
     if (f) f.focus();
     focusList = -1;
   }
 }
-
-document.getElementById("openSettings").onclick = () => { renderSettings(); dlg.showModal(); };
-document.getElementById("closeSettings").onclick = () => dlg.close();
+function openAccounts(nameIdx) {
+  panel.classList.remove("open");
+  renderAccounts();
+  dlg.showModal();
+  if (nameIdx != null) { const n = $("name-" + nameIdx); if (n) { n.focus(); n.select(); } }   // ダイアログを開いた後でないとフォーカスできない
+}
+$("accountsBtn").onclick = () => openAccounts();
+$("closeAccounts").onclick = () => dlg.close();
+$("doneAccounts").onclick = () => dlg.close();
 dlg.addEventListener("click", e => { if (e.target === dlg) dlg.close(); });
 dlg.addEventListener("close", () => {
   if (!dirty) return;
   dirty = false;
   renderColumns();
   renderFeeds();
-  intervalSel.value = String(state.interval);
   refreshAll(false);
 });
 
 /* ---------- 更新まわり ---------- */
-intervalSel.value = String(state.interval);
 let timer = null;
 function resetTimer() {
   if (timer) clearInterval(timer);
@@ -599,15 +688,15 @@ function resetTimer() {
     timer = setInterval(() => { if (!document.hidden) refreshAll(true); }, state.interval * 60000);
   }
 }
-intervalSel.onchange = () => { state.interval = Number(intervalSel.value); saveState(); resetTimer(); };
-document.getElementById("reload").onclick = () => refreshAll(true);
+$("reloadBtn").onclick = () => refreshAll(true);
 setInterval(renderFeeds, 60000);   // 「○分前」の表示を更新
 
+setTheme(loadTheme());
 renderColumns();
 renderFeeds();
 resetTimer();
 if (allHandles().length === 0) {
-  renderSettings();
+  renderAccounts();
   dlg.showModal();
 } else {
   refreshAll(true);
