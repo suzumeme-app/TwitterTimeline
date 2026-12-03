@@ -60,6 +60,10 @@
   .body { height: calc(var(--h) - 40px); overflow-y: auto; }
   .note { padding: 16px 12px; font-size: 12px; color: var(--sub); line-height: 1.7; }
 
+  .status { padding: 16px 12px; font-size: 12px; color: var(--sub); line-height: 1.7; }
+  .status a { color: var(--accent); }
+  #log { margin: 0 16px 16px; font-size: 11px; color: var(--sub); line-height: 1.6; white-space: pre-wrap; }
+
   @media (max-width: 800px) {
     .tabs { display: flex; }
     main { grid-template-columns: 1fr; padding: 8px 16px; }
@@ -77,6 +81,7 @@
 </header>
 <nav class="tabs" id="tabs"></nav>
 <main id="cols"></main>
+<div id="log"></div>
 
 <script>
 /* ============================================================
@@ -96,25 +101,73 @@ const OPTIONS = { theme: "dark", chrome: "noheader nofooter noborders transparen
 
 const cols = document.getElementById("cols");
 const tabs = document.getElementById("tabs");
+const logEl = document.getElementById("log");
+
+function log(msg) {
+  const t = new Date().toLocaleTimeString("ja-JP");
+  logEl.textContent += `[${t}] ${msg}\n`;
+}
+
+/* widgets.js を明示的に読み込む（10秒で失敗扱い） */
+let widgetsPromise = null;
+function loadWidgets() {
+  if (widgetsPromise) return widgetsPromise;
+  widgetsPromise = new Promise((resolve, reject) => {
+    if (window.twttr && twttr.widgets && twttr.widgets.createTimeline) return resolve(twttr);
+    const js = document.createElement("script");
+    js.src = "https://platform.twitter.com/widgets.js";
+    js.async = true;
+    const timer = setTimeout(() => reject(new Error("タイムアウト（10秒）")), 10000);
+    js.onload = () => {
+      const check = () => {
+        if (window.twttr && twttr.widgets && twttr.widgets.createTimeline) {
+          clearTimeout(timer); resolve(twttr);
+        } else setTimeout(check, 100);
+      };
+      check();
+    };
+    js.onerror = () => { clearTimeout(timer); reject(new Error("widgets.js を読み込めませんでした")); };
+    document.head.appendChild(js);
+  });
+  return widgetsPromise;
+}
+
+/* URL → createTimeline 用の指定に変換 */
+function toSource(url) {
+  let m = url.match(/\/lists\/(\d+)/);
+  if (m) return { sourceType: "list", id: m[1] };
+  m = url.match(/(?:x|twitter)\.com\/([A-Za-z0-9_]+)\/?$/);
+  if (m) return { sourceType: "profile", screenName: m[1] };
+  return { sourceType: "url", url };
+}
+
+function showFail(body, feed, reason) {
+  body.innerHTML = "";
+  const d = document.createElement("div");
+  d.className = "status";
+  d.innerHTML = "表示できませんでした。<br>";
+  d.appendChild(document.createTextNode("原因: " + reason));
+  d.appendChild(document.createElement("br"));
+  const a = document.createElement("a");
+  a.href = feed.url; a.target = "_blank"; a.rel = "noopener";
+  a.textContent = "Xで開く";
+  d.appendChild(a);
+  body.appendChild(d);
+}
 
 function render() {
   cols.innerHTML = "";
   tabs.innerHTML = "";
+  logEl.textContent = "";
+  const bodies = [];
+
   FEEDS.forEach((f, i) => {
     const col = document.createElement("section");
     col.className = "col" + (i === 0 ? " active" : "");
-    col.innerHTML = `<h2></h2><div class="body"></div>`;
+    col.innerHTML = `<h2></h2><div class="body"><div class="status">読み込み中…</div></div>`;
     col.querySelector("h2").textContent = f.title;
-
-    const a = document.createElement("a");
-    a.className = "twitter-timeline";
-    a.href = f.url.replace("https://x.com", "https://twitter.com");
-    a.setAttribute("data-theme", OPTIONS.theme);
-    a.setAttribute("data-chrome", OPTIONS.chrome);
-    a.setAttribute("data-dnt", "true");
-    a.textContent = f.title + " を読み込み中…";
-    col.querySelector(".body").appendChild(a);
     cols.appendChild(col);
+    bodies.push(col.querySelector(".body"));
 
     const t = document.createElement("button");
     t.textContent = f.title;
@@ -126,21 +179,39 @@ function render() {
     tabs.appendChild(t);
   });
 
-  if (window.twttr && twttr.widgets) {
-    twttr.widgets.load(cols);
-  }
+  log("実行環境: " + location.protocol + "//" + (location.host || "(ローカルファイル)"));
+  loadWidgets().then(tw => {
+    log("widgets.js: OK");
+    FEEDS.forEach((f, i) => {
+      const body = bodies[i];
+      const src = toSource(f.url);
+      log(`${f.title}: ${src.sourceType} を作成中`);
+      // 表示中の列は高さが取れるが、非表示列は0になるため既定値を使う
+      const h = body.clientHeight || 600;
+      tw.widgets.createTimeline(src, body, {
+        theme: OPTIONS.theme,
+        chrome: OPTIONS.chrome,
+        dnt: true,
+        height: h,
+      }).then(el => {
+        if (!el) {
+          log(`${f.title}: 失敗（X側が表示を拒否）`);
+          showFail(body, f, "Xがこのタイムラインの表示を返しませんでした（非公開・埋め込み非対応など）");
+        } else {
+          body.querySelectorAll(".status").forEach(n => n.remove());
+          log(`${f.title}: OK`);
+        }
+      }).catch(e => {
+        log(`${f.title}: エラー ${e && e.message ? e.message : e}`);
+        showFail(body, f, e && e.message ? e.message : "不明なエラー");
+      });
+    });
+  }).catch(e => {
+    log("widgets.js: 失敗 - " + e.message);
+    bodies.forEach((b, i) => showFail(b, FEEDS[i],
+      e.message + "（拡張機能・追跡防止・ネットワーク設定でXのスクリプトが止められている可能性）"));
+  });
 }
-
-window.twttr = (function (d, s, id) {
-  let js, fjs = d.getElementsByTagName(s)[0], t = window.twttr || {};
-  if (d.getElementById(id)) return t;
-  js = d.createElement(s); js.id = id;
-  js.src = "https://platform.twitter.com/widgets.js";
-  fjs.parentNode.insertBefore(js, fjs);
-  t._e = [];
-  t.ready = f => t._e.push(f);
-  return t;
-}(document, "script", "twitter-wjs"));
 
 render();
 document.getElementById("reload").onclick = render;
