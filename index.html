@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>経済ニュース</title>
+<style>
+  :root {
+    --bg: #0f1419;
+    --panel: #161c23;
+    --line: #2a333d;
+    --text: #e7ecf1;
+    --sub: #8b98a5;
+    --accent: #4aa3ff;
+    --h: calc(100vh - 64px);
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: "Hiragino Sans", "Noto Sans JP", "Yu Gothic", sans-serif;
+  }
+  header {
+    height: 48px;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 0 16px;
+    border-bottom: 1px solid var(--line);
+  }
+  header h1 { font-size: 15px; font-weight: 600; margin: 0; }
+  button {
+    background: var(--panel); color: var(--text);
+    border: 1px solid var(--line); border-radius: 6px;
+    padding: 6px 12px; font-size: 13px; cursor: pointer;
+  }
+  button:hover { border-color: var(--accent); }
+  button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+  .tabs { display: none; padding: 8px 16px 0; gap: 6px; }
+  .tabs button.active { background: var(--accent); border-color: var(--accent); color: #04121f; }
+
+  main {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 12px;
+    padding: 12px 16px;
+  }
+  .col {
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    overflow: hidden;
+    min-width: 0;
+  }
+  .col h2 {
+    margin: 0; padding: 10px 12px;
+    font-size: 13px; font-weight: 600; color: var(--sub);
+    border-bottom: 1px solid var(--line);
+  }
+  .body { height: calc(var(--h) - 40px); overflow-y: auto; }
+  .note { padding: 16px 12px; font-size: 12px; color: var(--sub); line-height: 1.7; }
+
+  @media (max-width: 800px) {
+    .tabs { display: flex; }
+    main { grid-template-columns: 1fr; padding: 8px 16px; }
+    .col { display: none; }
+    .col.active { display: block; }
+    :root { --h: calc(100vh - 110px); }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>経済ニュース</h1>
+  <button id="reload">全て更新</button>
+</header>
+<nav class="tabs" id="tabs"></nav>
+<main id="cols"></main>
+
+<script>
+/* ============================================================
+   設定：ここだけ書き換えればOK
+   url には「公開」リスト、またはアカウントのURLを指定します
+   （非公開リストは埋め込みでは表示されません）
+   例: https://x.com/i/lists/1234567890123456789
+       https://x.com/zerohedge
+   ============================================================ */
+const FEEDS = [
+  { title: "リスト1", url: "https://x.com/i/lists/2128392733693968731" },
+  { title: "リスト2", url: "https://x.com/i/lists/2128393458100715657" },
+  { title: "リスト3", url: "https://x.com/i/lists/2128393647175725059" },
+];
+const OPTIONS = { theme: "dark", chrome: "noheader nofooter noborders transparent" };
+/* ============================================================ */
+
+const cols = document.getElementById("cols");
+const tabs = document.getElementById("tabs");
+
+function render() {
+  cols.innerHTML = "";
+  tabs.innerHTML = "";
+  FEEDS.forEach((f, i) => {
+    const col = document.createElement("section");
+    col.className = "col" + (i === 0 ? " active" : "");
+    col.innerHTML = `<h2></h2><div class="body"></div>`;
+    col.querySelector("h2").textContent = f.title;
+
+    const a = document.createElement("a");
+    a.className = "twitter-timeline";
+    a.href = f.url.replace("https://x.com", "https://twitter.com");
+    a.setAttribute("data-theme", OPTIONS.theme);
+    a.setAttribute("data-chrome", OPTIONS.chrome);
+    a.setAttribute("data-dnt", "true");
+    a.textContent = f.title + " を読み込み中…";
+    col.querySelector(".body").appendChild(a);
+    cols.appendChild(col);
+
+    const t = document.createElement("button");
+    t.textContent = f.title;
+    if (i === 0) t.className = "active";
+    t.onclick = () => {
+      [...tabs.children].forEach((b, j) => b.classList.toggle("active", j === i));
+      [...cols.children].forEach((c, j) => c.classList.toggle("active", j === i));
+    };
+    tabs.appendChild(t);
+  });
+
+  if (window.twttr && twttr.widgets) {
+    twttr.widgets.load(cols);
+  }
+}
+
+window.twttr = (function (d, s, id) {
+  let js, fjs = d.getElementsByTagName(s)[0], t = window.twttr || {};
+  if (d.getElementById(id)) return t;
+  js = d.createElement(s); js.id = id;
+  js.src = "https://platform.twitter.com/widgets.js";
+  fjs.parentNode.insertBefore(js, fjs);
+  t._e = [];
+  t.ready = f => t._e.push(f);
+  return t;
+}(document, "script", "twitter-wjs"));
+
+render();
+document.getElementById("reload").onclick = render;
+</script>
+</body>
+</html>
