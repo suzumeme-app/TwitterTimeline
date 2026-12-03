@@ -6,70 +6,127 @@
 <title>経済ニュース</title>
 <style>
   :root {
-    --bg: #0f1419;
-    --panel: #161c23;
-    --line: #2a333d;
-    --text: #e7ecf1;
-    --sub: #8b98a5;
-    --accent: #4aa3ff;
-    --h: calc(100vh - 64px);
+    --bg: #0d1117;
+    --panel: #151b23;
+    --panel2: #1b232d;
+    --line: #263040;
+    --text: #e6edf3;
+    --sub: #8b97a6;
+    --accent: #5eb0ff;
+    --rt: #7ee0a7;
+    --h: calc(100vh - 72px);
+    --h: calc(100dvh - 72px);
   }
   * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
   html, body { margin: 0; height: 100%; }
   body {
-    background: var(--bg);
-    color: var(--text);
-    font-family: "Hiragino Sans", "Noto Sans JP", "Yu Gothic", sans-serif;
+    background: var(--bg); color: var(--text);
+    font-family: "Hiragino Sans", "Noto Sans JP", "Yu Gothic", system-ui, sans-serif;
+    font-size: 14px;
   }
-  header {
-    height: 48px;
-    display: flex; align-items: center; justify-content: space-between;
-    padding: 0 16px;
-    border-bottom: 1px solid var(--line);
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  button, select, input {
+    font: inherit; color: var(--text);
+    background: var(--panel); border: 1px solid var(--line);
+    border-radius: 6px; padding: 6px 10px;
   }
-  header h1 { font-size: 15px; font-weight: 600; margin: 0; }
-  button {
-    background: var(--panel); color: var(--text);
-    border: 1px solid var(--line); border-radius: 6px;
-    padding: 6px 12px; font-size: 13px; cursor: pointer;
-  }
+  button { cursor: pointer; }
   button:hover { border-color: var(--accent); }
-  button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
-  .tabs { display: none; padding: 8px 16px 0; gap: 6px; }
+  header {
+    height: 48px; display: flex; align-items: center; gap: 10px;
+    padding: 0 16px; border-bottom: 1px solid var(--line);
+  }
+  header h1 { font-size: 15px; font-weight: 600; margin: 0; margin-right: auto; }
+  #status { font-size: 12px; color: var(--sub); }
+  header select, header button { font-size: 13px; padding: 5px 10px; }
+
+  .tabs { display: none; padding: 8px 16px 0; gap: 6px; overflow-x: auto; }
+  .tabs button { white-space: nowrap; }
   .tabs button.active { background: var(--accent); border-color: var(--accent); color: #04121f; }
 
   main {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 12px;
-    padding: 12px 16px;
+    display: grid; grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px; padding: 12px 16px;
   }
   .col {
-    background: var(--panel);
-    border: 1px solid var(--line);
-    border-radius: 8px;
-    overflow: hidden;
-    min-width: 0;
+    background: var(--panel); border: 1px solid var(--line); border-radius: 8px;
+    height: var(--h); display: flex; flex-direction: column; overflow: hidden; min-width: 0;
   }
   .col h2 {
-    margin: 0; padding: 10px 12px;
-    font-size: 13px; font-weight: 600; color: var(--sub);
-    border-bottom: 1px solid var(--line);
+    margin: 0; padding: 10px 12px; font-size: 13px; font-weight: 600;
+    color: var(--sub); border-bottom: 1px solid var(--line);
   }
-  .body { height: calc(var(--h) - 40px); overflow-y: auto; }
-  .note { padding: 16px 12px; font-size: 12px; color: var(--sub); line-height: 1.7; }
+  .errs { padding: 6px 12px; font-size: 11px; color: #ffb4a8; background: #2a1a1a; border-bottom: 1px solid var(--line); line-height: 1.5; }
+  .body { flex: 1; overflow-y: auto; }
+  .empty { padding: 16px 12px; font-size: 12px; color: var(--sub); line-height: 1.7; }
 
-  .status { padding: 16px 12px; font-size: 12px; color: var(--sub); line-height: 1.7; }
-  .status a { color: var(--accent); }
-  #log { margin: 0 16px 16px; font-size: 11px; color: var(--sub); line-height: 1.6; white-space: pre-wrap; }
+  .post { padding: 10px 12px; border-bottom: 1px solid var(--line); }
+  .post:last-child { border-bottom: 0; }
+  .rt { font-size: 11px; color: var(--rt); margin-bottom: 4px; }
+  .phead { display: flex; align-items: center; gap: 8px; }
+  .avatar { width: 28px; height: 28px; border-radius: 50%; flex: none; background: var(--panel2); }
+  .who { min-width: 0; flex: 1; display: flex; gap: 6px; align-items: baseline; overflow: hidden; white-space: nowrap; }
+  .name { font-weight: 600; overflow: hidden; text-overflow: ellipsis; }
+  .handle { color: var(--sub); font-size: 12px; overflow: hidden; text-overflow: ellipsis; }
+  .time { font-size: 12px; color: var(--sub); flex: none; }
+  .reply { font-size: 11px; color: var(--sub); margin-top: 4px; }
+  .text { margin-top: 6px; line-height: 1.6; white-space: pre-wrap; overflow-wrap: anywhere; }
+  .media { display: grid; gap: 4px; margin-top: 8px; border-radius: 8px; overflow: hidden; }
+  .media.m1 { grid-template-columns: 1fr; }
+  .media.m2, .media.m3, .media.m4 { grid-template-columns: 1fr 1fr; }
+  .mi { position: relative; display: block; background: var(--panel2); aspect-ratio: 16 / 10; }
+  .m1 .mi { aspect-ratio: auto; max-height: 260px; }
+  .mi img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .mi.video::after {
+    content: "▶"; position: absolute; inset: 0; display: grid; place-items: center;
+    font-size: 26px; color: #fff; background: rgba(0,0,0,.28);
+  }
+  .quote { margin-top: 8px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel2); }
+  .qwho { font-size: 12px; color: var(--sub); }
+  .qtext { margin-top: 2px; font-size: 13px; line-height: 1.5; overflow-wrap: anywhere; white-space: pre-wrap; }
+  .card { display: block; margin-top: 8px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; color: var(--text); }
+  .card:hover { border-color: var(--accent); text-decoration: none; }
+  .ctitle { font-size: 13px; line-height: 1.4; }
+  .cdomain { font-size: 11px; color: var(--sub); margin-top: 2px; }
+
+  dialog {
+    background: var(--panel); color: var(--text); border: 1px solid var(--line);
+    border-radius: 10px; padding: 0; width: min(580px, 94vw); max-height: 88vh; max-height: 88dvh;
+  }
+  dialog[open] { display: flex; flex-direction: column; }
+  dialog::backdrop { background: rgba(0,0,0,.6); }
+  .dlgHead { display: flex; align-items: center; justify-content: space-between; padding: 12px 16px; border-bottom: 1px solid var(--line); }
+  .dlgHead h2 { margin: 0; font-size: 15px; }
+  #settingsBody { padding: 4px 16px 16px; overflow-y: auto; }
+  .sec { padding: 14px 0; border-bottom: 1px solid var(--line); }
+  .sec:last-child { border-bottom: 0; }
+  .sec h3 { margin: 0 0 8px; font-size: 13px; color: var(--sub); font-weight: 600; }
+  .chk { display: flex; align-items: center; gap: 8px; padding: 4px 0; }
+  .chk input { width: 16px; height: 16px; padding: 0; }
+  .nameInput { width: 100%; font-weight: 600; margin-bottom: 8px; }
+  .chips { display: flex; flex-direction: column; gap: 6px; margin-bottom: 8px; }
+  .chip { display: flex; align-items: center; gap: 8px; padding: 4px 6px 4px 10px; background: var(--panel2); border: 1px solid var(--line); border-radius: 6px; }
+  .chip span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+  .chip select { padding: 3px 6px; font-size: 12px; }
+  .chip .x { padding: 2px 9px; font-size: 16px; line-height: 1.2; }
+  .addrow { display: flex; gap: 6px; }
+  .addrow input { flex: 1; min-width: 0; }
+  .msg { font-size: 12px; color: #ffb4a8; margin-top: 6px; min-height: 1em; }
+  textarea { width: 100%; height: 120px; font: 12px/1.5 ui-monospace, Menlo, monospace; color: var(--text); background: var(--panel2); border: 1px solid var(--line); border-radius: 6px; padding: 8px; resize: vertical; }
+  .btnrow { display: flex; gap: 6px; margin-top: 8px; }
+  .notice { font-size: 12px; color: var(--rt); margin-top: 6px; min-height: 1em; }
 
   @media (max-width: 800px) {
     .tabs { display: flex; }
     main { grid-template-columns: 1fr; padding: 8px 16px; }
     .col { display: none; }
-    .col.active { display: block; }
-    :root { --h: calc(100vh - 110px); }
+    .col.active { display: flex; }
+    :root { --h: calc(100vh - 128px); --h: calc(100dvh - 128px); }
+    #status { display: none; }
   }
 </style>
 </head>
@@ -77,144 +134,484 @@
 
 <header>
   <h1>経済ニュース</h1>
+  <span id="status"></span>
+  <select id="interval" aria-label="自動更新の間隔">
+    <option value="0">手動のみ</option>
+    <option value="1">1分ごと</option>
+    <option value="3">3分ごと</option>
+    <option value="5">5分ごと</option>
+    <option value="10">10分ごと</option>
+    <option value="30">30分ごと</option>
+  </select>
   <button id="reload">全て更新</button>
+  <button id="openSettings">設定</button>
 </header>
 <nav class="tabs" id="tabs"></nav>
 <main id="cols"></main>
-<div id="log"></div>
+
+<dialog id="settings" aria-label="設定">
+  <div class="dlgHead"><h2>設定</h2><button id="closeSettings">閉じる</button></div>
+  <div id="settingsBody"></div>
+</dialog>
 
 <script>
 /* ============================================================
-   設定：ここだけ書き換えればOK
-   url には「公開」リスト、またはアカウントのURLを指定します
-   （非公開リストは埋め込みでは表示されません）
-   例: https://x.com/i/lists/1234567890123456789
-       https://x.com/zerohedge
+   設定（取得先を変えたいときはここだけ直す）
    ============================================================ */
-const FEEDS = [
-  { title: "リスト1", url: "https://x.com/i/lists/2128392733693968731" },
-  { title: "リスト2", url: "https://x.com/i/lists/2128393458100715657" },
-  { title: "リスト3", url: "https://x.com/i/lists/2128393647175725059" },
-];
-const OPTIONS = { theme: "dark", chrome: "noheader nofooter noborders transparent" };
+const API_BASE = "https://api.fxtwitter.com/2/profile/";
+const API_SUFFIX = "/statuses";
+const STORAGE_KEY = "econ-news-v1";
+const MAX_PER_LIST = 10;      // 1リストに入れられるアカウント数
+const MAX_POSTS = 60;         // 1列に表示する投稿数
 /* ============================================================ */
 
 const cols = document.getElementById("cols");
 const tabs = document.getElementById("tabs");
-const logEl = document.getElementById("log");
+const statusEl = document.getElementById("status");
+const intervalSel = document.getElementById("interval");
+const dlg = document.getElementById("settings");
+const settingsBody = document.getElementById("settingsBody");
 
-function log(msg) {
-  const t = new Date().toLocaleTimeString("ja-JP");
-  logEl.textContent += `[${t}] ${msg}\n`;
+const INTERVALS = [0, 1, 3, 5, 10, 30];
+
+function el(tag, cls, text) {
+  const e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (text != null) e.textContent = text;
+  return e;
 }
+function pad(n) { return String(n).padStart(2, "0"); }
+function safeUrl(u) { return typeof u === "string" && /^https?:\/\//.test(u) ? u : null; }
 
-/* widgets.js を明示的に読み込む（10秒で失敗扱い） */
-let widgetsPromise = null;
-function loadWidgets() {
-  if (widgetsPromise) return widgetsPromise;
-  widgetsPromise = new Promise((resolve, reject) => {
-    if (window.twttr && twttr.widgets && twttr.widgets.createTimeline) return resolve(twttr);
-    const js = document.createElement("script");
-    js.src = "https://platform.twitter.com/widgets.js";
-    js.async = true;
-    const timer = setTimeout(() => reject(new Error("タイムアウト（10秒）")), 10000);
-    js.onload = () => {
-      const check = () => {
-        if (window.twttr && twttr.widgets && twttr.widgets.createTimeline) {
-          clearTimeout(timer); resolve(twttr);
-        } else setTimeout(check, 100);
-      };
-      check();
-    };
-    js.onerror = () => { clearTimeout(timer); reject(new Error("widgets.js を読み込めませんでした")); };
-    document.head.appendChild(js);
+/* ---------- 状態の保存と読み込み ---------- */
+function defaultState() {
+  return {
+    lists: [0, 1, 2].map(i => ({ name: "リスト" + (i + 1), accounts: [] })),
+    showReposts: true,
+    showReplies: false,
+    interval: 5,
+  };
+}
+function normalizeHandle(input) {
+  let s = String(input || "").trim();
+  const m = s.match(/(?:x|twitter)\.com\/([A-Za-z0-9_]{1,15})(?:[/?#]|$)/i);
+  if (m) s = m[1];
+  s = s.replace(/^@/, "");
+  return /^[A-Za-z0-9_]{1,15}$/.test(s) ? s : null;
+}
+function sanitize(o) {
+  if (!o || !Array.isArray(o.lists)) throw new Error("bad");
+  const d = defaultState();
+  const lists = [0, 1, 2].map(i => {
+    const l = o.lists[i] || {};
+    const accounts = [];
+    (Array.isArray(l.accounts) ? l.accounts : []).forEach(a => {
+      const h = normalizeHandle(a);
+      if (h && accounts.length < MAX_PER_LIST && !accounts.some(x => x.toLowerCase() === h.toLowerCase())) accounts.push(h);
+    });
+    const name = typeof l.name === "string" && l.name.trim() ? l.name.trim().slice(0, 20) : "リスト" + (i + 1);
+    return { name, accounts };
   });
-  return widgetsPromise;
+  return {
+    lists,
+    showReposts: o.showReposts !== false,
+    showReplies: o.showReplies === true,
+    interval: INTERVALS.includes(o.interval) ? o.interval : d.interval,
+  };
+}
+function loadState() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) return sanitize(JSON.parse(raw));
+  } catch (e) { /* 保存できない環境では既定値で動かす */ }
+  return defaultState();
+}
+function saveState() {
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) { /* 無視 */ }
 }
 
-/* URL → createTimeline 用の指定に変換 */
-function toSource(url) {
-  let m = url.match(/\/lists\/(\d+)/);
-  if (m) return { sourceType: "list", id: m[1] };
-  m = url.match(/(?:x|twitter)\.com\/([A-Za-z0-9_]+)\/?$/);
-  if (m) return { sourceType: "profile", screenName: m[1] };
-  return { sourceType: "url", url };
+let state = loadState();
+const cache = new Map();   // handle(小文字) -> { posts, error }
+let activeTab = 0;
+let refreshing = false;
+let rerun = null;
+let dirty = false;
+let focusList = -1;
+let notice = "";
+
+function changed() { saveState(); dirty = true; }
+
+/* ---------- 取得 ---------- */
+async function fetchAccount(handle, prev) {
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), 15000);
+  try {
+    const res = await fetch(API_BASE + encodeURIComponent(handle) + API_SUFFIX, { signal: ctrl.signal });
+    if (!res.ok) throw new Error("HTTP " + res.status);
+    const json = await res.json();
+    if (!json || !Array.isArray(json.results)) throw new Error("想定外の形式");
+    return { posts: json.results.filter(p => p && p.id), error: null };
+  } catch (e) {
+    const msg = e.name === "AbortError" ? "タイムアウト"
+      : e.message === "Failed to fetch" ? "通信に失敗（制限・ブロックの可能性）"
+      : e.message;
+    return { posts: prev ? prev.posts : [], error: msg };
+  } finally {
+    clearTimeout(timer);
+  }
 }
 
-function showFail(body, feed, reason) {
-  body.innerHTML = "";
-  const d = document.createElement("div");
-  d.className = "status";
-  d.innerHTML = "表示できませんでした。<br>";
-  d.appendChild(document.createTextNode("原因: " + reason));
-  d.appendChild(document.createElement("br"));
-  const a = document.createElement("a");
-  a.href = feed.url; a.target = "_blank"; a.rel = "noopener";
-  a.textContent = "Xで開く";
-  d.appendChild(a);
-  body.appendChild(d);
+function allHandles() {
+  return [...new Set(state.lists.flatMap(l => l.accounts.map(h => h.toLowerCase())))];
 }
 
-function render() {
-  cols.innerHTML = "";
-  tabs.innerHTML = "";
-  logEl.textContent = "";
-  const bodies = [];
+async function refreshAll(force) {
+  if (refreshing) { rerun = rerun || force; if (force) rerun = true; else if (rerun == null) rerun = false; return; }
+  const handles = allHandles();
+  for (const k of [...cache.keys()]) if (!handles.includes(k)) cache.delete(k);
+  const targets = force ? handles : handles.filter(h => !cache.has(h));
+  if (targets.length === 0) { renderFeeds(); return; }
 
-  FEEDS.forEach((f, i) => {
-    const col = document.createElement("section");
-    col.className = "col" + (i === 0 ? " active" : "");
-    col.innerHTML = `<h2></h2><div class="body"><div class="status">読み込み中…</div></div>`;
-    col.querySelector("h2").textContent = f.title;
+  refreshing = true;
+  setStatus("更新中…");
+  renderFeeds();
+  let idx = 0;
+  const worker = async () => {
+    while (idx < targets.length) {
+      const h = targets[idx++];
+      cache.set(h, await fetchAccount(h, cache.get(h)));
+      renderFeeds();
+    }
+  };
+  await Promise.all([worker(), worker(), worker()]);
+  refreshing = false;
+  const d = new Date();
+  setStatus("最終更新 " + pad(d.getHours()) + ":" + pad(d.getMinutes()));
+  renderFeeds();
+  if (rerun != null) { const f = rerun; rerun = null; refreshAll(f); }
+}
+
+function setStatus(t) { statusEl.textContent = t; }
+
+/* ---------- 表示 ---------- */
+function fmtTime(ts) {
+  if (!ts) return "";
+  const d = new Date(ts * 1000);
+  const s = Math.floor((Date.now() - d.getTime()) / 1000);
+  if (s < 60) return "たった今";
+  if (s < 3600) return Math.floor(s / 60) + "分前";
+  if (s < 86400) return Math.floor(s / 3600) + "時間前";
+  return (d.getMonth() + 1) + "/" + d.getDate() + " " + pad(d.getHours()) + ":" + pad(d.getMinutes());
+}
+
+function shortUrl(u) {
+  const s = u.replace(/^https?:\/\//, "");
+  return s.length > 32 ? s.slice(0, 32) + "…" : s;
+}
+function linkify(parent, text) {
+  const re = /https?:\/\/[^\s]+/g;
+  let last = 0, m;
+  while ((m = re.exec(text))) {
+    if (m.index > last) parent.appendChild(document.createTextNode(text.slice(last, m.index)));
+    const a = el("a", null, shortUrl(m[0]));
+    a.href = m[0]; a.target = "_blank"; a.rel = "noopener noreferrer";
+    parent.appendChild(a);
+    last = m.index + m[0].length;
+  }
+  if (last < text.length) parent.appendChild(document.createTextNode(text.slice(last)));
+}
+
+function postEl(p) {
+  const a = el("article", "post");
+  const pu = safeUrl(p.url);
+
+  if (p.reposted_by) {
+    a.appendChild(el("div", "rt", "↻ " + (p.reposted_by.name || p.reposted_by.screen_name || "") + " がリポスト"));
+  }
+
+  const au = p.author || {};
+  const head = el("div", "phead");
+  const av = safeUrl(au.avatar_url);
+  if (av) {
+    const im = el("img", "avatar");
+    im.src = av; im.alt = ""; im.loading = "lazy"; im.referrerPolicy = "no-referrer";
+    head.appendChild(im);
+  }
+  const who = el("div", "who");
+  who.appendChild(el("span", "name", au.name || au.screen_name || ""));
+  who.appendChild(el("span", "handle", "@" + (au.screen_name || "")));
+  head.appendChild(who);
+  const tm = el("a", "time", fmtTime(p.created_timestamp));
+  if (pu) { tm.href = pu; tm.target = "_blank"; tm.rel = "noopener noreferrer"; }
+  if (p.created_timestamp) tm.title = new Date(p.created_timestamp * 1000).toLocaleString("ja-JP");
+  head.appendChild(tm);
+  a.appendChild(head);
+
+  if (p.replying_to) {
+    const rt = typeof p.replying_to === "object" ? p.replying_to.screen_name : p.replying_to;
+    if (rt) a.appendChild(el("div", "reply", "↩ @" + rt + " への返信"));
+  }
+
+  if (p.text) {
+    const t = el("div", "text");
+    linkify(t, p.text);
+    a.appendChild(t);
+  }
+
+  const items = [];
+  const m = p.media || {};
+  (m.photos || []).forEach(x => { if (x && safeUrl(x.url)) items.push({ src: x.url, video: false }); });
+  (m.videos || []).forEach(x => { if (x && safeUrl(x.thumbnail_url)) items.push({ src: x.thumbnail_url, video: true }); });
+  if (!items.length && Array.isArray(m.all)) {
+    m.all.forEach(x => {
+      if (!x) return;
+      const isVideo = x.type !== "photo";
+      const src = isVideo ? x.thumbnail_url : x.url;
+      if (safeUrl(src)) items.push({ src, video: isVideo });
+    });
+  }
+  if (items.length) {
+    const shown = items.slice(0, 4);
+    const g = el("div", "media m" + shown.length);
+    shown.forEach(it => {
+      const w = el(pu ? "a" : "div", "mi" + (it.video ? " video" : ""));
+      if (pu) { w.href = pu; w.target = "_blank"; w.rel = "noopener noreferrer"; }
+      const im = el("img");
+      im.src = it.src; im.alt = ""; im.loading = "lazy"; im.referrerPolicy = "no-referrer";
+      w.appendChild(im);
+      g.appendChild(w);
+    });
+    a.appendChild(g);
+  }
+
+  if (p.quote && p.quote.text != null) {
+    const q = el("div", "quote");
+    const qa = p.quote.author || {};
+    q.appendChild(el("div", "qwho", (qa.name || "") + " @" + (qa.screen_name || "")));
+    q.appendChild(el("div", "qtext", String(p.quote.text).slice(0, 160)));
+    a.appendChild(q);
+  }
+
+  if (p.card && p.card.title && safeUrl(p.card.url)) {
+    const c = el("a", "card");
+    c.href = p.card.url; c.target = "_blank"; c.rel = "noopener noreferrer";
+    c.appendChild(el("div", "ctitle", p.card.title));
+    if (p.card.domain) c.appendChild(el("div", "cdomain", p.card.domain));
+    a.appendChild(c);
+  }
+  return a;
+}
+
+function feedFor(i) {
+  const seen = new Set();
+  const out = [];
+  const errs = [];
+  let pending = false;
+  for (const h of state.lists[i].accounts) {
+    const c = cache.get(h.toLowerCase());
+    if (!c) { pending = true; continue; }
+    if (c.error) errs.push({ h, msg: c.error });
+    for (const p of c.posts) {
+      if (!state.showReposts && p.reposted_by) continue;
+      if (!state.showReplies && p.replying_to) continue;
+      if (seen.has(p.id)) continue;
+      seen.add(p.id);
+      out.push(p);
+    }
+  }
+  out.sort((x, y) => (y.created_timestamp || 0) - (x.created_timestamp || 0));
+  return { posts: out.slice(0, MAX_POSTS), errs, pending };
+}
+
+function renderColumns() {
+  cols.replaceChildren();
+  tabs.replaceChildren();
+  if (activeTab >= state.lists.length) activeTab = 0;
+  state.lists.forEach((l, i) => {
+    const col = el("section", "col" + (i === activeTab ? " active" : ""));
+    col.appendChild(el("h2", null, l.name));
+    const errs = el("div", "errs");
+    errs.hidden = true;
+    col.appendChild(errs);
+    col.appendChild(el("div", "body"));
     cols.appendChild(col);
-    bodies.push(col.querySelector(".body"));
 
-    const t = document.createElement("button");
-    t.textContent = f.title;
-    if (i === 0) t.className = "active";
+    const t = el("button", i === activeTab ? "active" : "", l.name);
     t.onclick = () => {
+      activeTab = i;
       [...tabs.children].forEach((b, j) => b.classList.toggle("active", j === i));
       [...cols.children].forEach((c, j) => c.classList.toggle("active", j === i));
     };
     tabs.appendChild(t);
   });
+}
 
-  log("実行環境: " + location.protocol + "//" + (location.host || "(ローカルファイル)"));
-  loadWidgets().then(tw => {
-    log("widgets.js: OK");
-    FEEDS.forEach((f, i) => {
-      const body = bodies[i];
-      const src = toSource(f.url);
-      log(`${f.title}: ${src.sourceType} を作成中`);
-      // 表示中の列は高さが取れるが、非表示列は0になるため既定値を使う
-      const h = body.clientHeight || 600;
-      tw.widgets.createTimeline(src, body, {
-        theme: OPTIONS.theme,
-        chrome: OPTIONS.chrome,
-        dnt: true,
-        height: h,
-      }).then(el => {
-        if (!el) {
-          log(`${f.title}: 失敗（X側が表示を拒否）`);
-          showFail(body, f, "Xがこのタイムラインの表示を返しませんでした（非公開・埋め込み非対応など）");
-        } else {
-          body.querySelectorAll(".status").forEach(n => n.remove());
-          log(`${f.title}: OK`);
-        }
-      }).catch(e => {
-        log(`${f.title}: エラー ${e && e.message ? e.message : e}`);
-        showFail(body, f, e && e.message ? e.message : "不明なエラー");
-      });
-    });
-  }).catch(e => {
-    log("widgets.js: 失敗 - " + e.message);
-    bodies.forEach((b, i) => showFail(b, FEEDS[i],
-      e.message + "（拡張機能・追跡防止・ネットワーク設定でXのスクリプトが止められている可能性）"));
+function renderFeeds() {
+  state.lists.forEach((l, i) => {
+    const col = cols.children[i];
+    if (!col) return;
+    const body = col.querySelector(".body");
+    const errBox = col.querySelector(".errs");
+    const { posts, errs, pending } = feedFor(i);
+    errBox.textContent = errs.map(e => "@" + e.h + ": " + e.msg).join(" / ");
+    errBox.hidden = errs.length === 0;
+    const st = body.scrollTop;
+    body.replaceChildren();
+    if (l.accounts.length === 0) {
+      body.appendChild(el("div", "empty", "「設定」からアカウントを追加してください。"));
+    } else if (posts.length === 0) {
+      body.appendChild(el("div", "empty", pending || refreshing ? "読み込み中…" : "表示できる投稿がありません。"));
+    } else {
+      posts.forEach(p => body.appendChild(postEl(p)));
+    }
+    body.scrollTop = st;
   });
 }
 
-render();
-document.getElementById("reload").onclick = render;
+/* ---------- 設定画面 ---------- */
+function checkbox(label, value, onChange) {
+  const w = el("label", "chk");
+  const c = document.createElement("input");
+  c.type = "checkbox"; c.checked = value;
+  c.onchange = () => onChange(c.checked);
+  w.append(c, el("span", null, label));
+  return w;
+}
+
+function renderSettings() {
+  settingsBody.replaceChildren();
+
+  const opt = el("section", "sec");
+  opt.appendChild(el("h3", null, "表示"));
+  opt.appendChild(checkbox("リポストを表示する", state.showReposts, v => { state.showReposts = v; changed(); }));
+  opt.appendChild(checkbox("返信を表示する", state.showReplies, v => { state.showReplies = v; changed(); }));
+  settingsBody.appendChild(opt);
+
+  state.lists.forEach((l, i) => {
+    const sec = el("section", "sec");
+    const name = el("input", "nameInput");
+    name.value = l.name; name.maxLength = 20;
+    name.setAttribute("aria-label", "リスト" + (i + 1) + "の名前");
+    name.onchange = () => { l.name = name.value.trim() || "リスト" + (i + 1); changed(); };
+    sec.appendChild(name);
+
+    const chips = el("div", "chips");
+    l.accounts.forEach((h, k) => {
+      const chip = el("div", "chip");
+      chip.appendChild(el("span", null, "@" + h));
+      const mv = el("select");
+      mv.setAttribute("aria-label", "@" + h + " を別のリストへ移動");
+      mv.appendChild(new Option("移動…", ""));
+      state.lists.forEach((o, j) => { if (j !== i) mv.appendChild(new Option(o.name, String(j))); });
+      mv.onchange = () => {
+        if (mv.value === "") return;
+        const j = Number(mv.value);
+        l.accounts.splice(k, 1);
+        if (!state.lists[j].accounts.some(a => a.toLowerCase() === h.toLowerCase()) && state.lists[j].accounts.length < MAX_PER_LIST) {
+          state.lists[j].accounts.push(h);
+        }
+        changed(); renderSettings();
+      };
+      const del = el("button", "x", "×");
+      del.setAttribute("aria-label", "@" + h + " を削除");
+      del.onclick = () => { l.accounts.splice(k, 1); changed(); renderSettings(); };
+      chip.append(mv, del);
+      chips.appendChild(chip);
+    });
+    sec.appendChild(chips);
+
+    const row = el("div", "addrow");
+    const inp = el("input");
+    inp.id = "add-" + i;
+    inp.placeholder = "@アカウント名 かプロフィールURL";
+    const btn = el("button", null, "追加");
+    const msg = el("div", "msg");
+    const add = () => {
+      const h = normalizeHandle(inp.value);
+      if (!h) { msg.textContent = "アカウント名の形式が正しくありません。"; return; }
+      if (l.accounts.some(a => a.toLowerCase() === h.toLowerCase())) { msg.textContent = "すでに追加されています。"; return; }
+      if (l.accounts.length >= MAX_PER_LIST) { msg.textContent = "1つのリストに追加できるのは" + MAX_PER_LIST + "件までです。"; return; }
+      l.accounts.push(h);
+      changed(); focusList = i; renderSettings();
+    };
+    btn.onclick = add;
+    inp.onkeydown = e => { if (e.key === "Enter" && !e.isComposing) { e.preventDefault(); add(); } };
+    row.append(inp, btn);
+    sec.append(row, msg);
+    settingsBody.appendChild(sec);
+  });
+
+  const bk = el("section", "sec");
+  bk.appendChild(el("h3", null, "バックアップ（設定の書き出しと読み込み）"));
+  const ta = document.createElement("textarea");
+  ta.value = JSON.stringify(state, null, 2);
+  ta.setAttribute("aria-label", "設定のJSON");
+  const row = el("div", "btnrow");
+  const cp = el("button", null, "コピー");
+  const imp = el("button", null, "この内容で読み込む");
+  const note = el("div", "notice", notice);
+  cp.onclick = () => {
+    navigator.clipboard.writeText(ta.value)
+      .then(() => { note.textContent = "コピーしました。"; })
+      .catch(() => { ta.select(); note.textContent = "選択しました。手動でコピーしてください。"; });
+  };
+  imp.onclick = () => {
+    try {
+      state = sanitize(JSON.parse(ta.value));
+      changed();
+      notice = "読み込みました。";
+      renderSettings();
+    } catch (e) {
+      note.textContent = "読み込めませんでした。JSONの形式を確認してください。";
+    }
+  };
+  row.append(cp, imp);
+  bk.append(ta, row, note);
+  settingsBody.appendChild(bk);
+  notice = "";
+
+  if (focusList >= 0) {
+    const f = document.getElementById("add-" + focusList);
+    if (f) f.focus();
+    focusList = -1;
+  }
+}
+
+document.getElementById("openSettings").onclick = () => { renderSettings(); dlg.showModal(); };
+document.getElementById("closeSettings").onclick = () => dlg.close();
+dlg.addEventListener("click", e => { if (e.target === dlg) dlg.close(); });
+dlg.addEventListener("close", () => {
+  if (!dirty) return;
+  dirty = false;
+  renderColumns();
+  renderFeeds();
+  intervalSel.value = String(state.interval);
+  refreshAll(false);
+});
+
+/* ---------- 更新まわり ---------- */
+intervalSel.value = String(state.interval);
+let timer = null;
+function resetTimer() {
+  if (timer) clearInterval(timer);
+  timer = null;
+  if (state.interval > 0) {
+    timer = setInterval(() => { if (!document.hidden) refreshAll(true); }, state.interval * 60000);
+  }
+}
+intervalSel.onchange = () => { state.interval = Number(intervalSel.value); saveState(); resetTimer(); };
+document.getElementById("reload").onclick = () => refreshAll(true);
+setInterval(renderFeeds, 60000);   // 「○分前」の表示を更新
+
+renderColumns();
+renderFeeds();
+resetTimer();
+if (allHandles().length === 0) {
+  renderSettings();
+  dlg.showModal();
+} else {
+  refreshAll(true);
+}
 </script>
 </body>
 </html>
