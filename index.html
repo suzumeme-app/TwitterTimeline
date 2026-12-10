@@ -41,11 +41,13 @@ header{height:68px;padding:0 clamp(16px,4vw,48px);display:flex;align-items:cente
 main{max-width:1800px;margin:0 auto;padding:24px clamp(16px,4vw,48px) 24px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px}
 .col{background:var(--panel);border:1px solid var(--line);border-radius:17px;box-shadow:var(--shadow);height:var(--h);display:flex;flex-direction:column;overflow:hidden;min-width:0}
 .col-head{display:flex;align-items:baseline;justify-content:space-between;gap:8px;padding:15px 19px;border-bottom:1px solid var(--line)}
-.col-head h2{margin:0;font-size:16px;font-weight:700;min-width:0;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.col-edit{width:30px;height:30px;border-radius:8px;display:grid;place-items:center;color:var(--muted);flex:none;align-self:center;margin:-4px -6px -4px 0}
-.col-edit:hover{background:var(--soft);color:var(--accent)}
-.col-edit svg{width:16px;height:16px;stroke-width:2}
-.col-count{color:var(--muted);font-size:12px;flex:none}
+.col-head h2{margin:0;font-size:16px;font-weight:700;color:var(--accent);min-width:0;flex:0 1 auto;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.col-edit,.col-top{width:30px;height:30px;border-radius:8px;display:grid;place-items:center;color:var(--muted);flex:none;align-self:center}
+.col-edit{margin:-4px 0 -4px -2px}
+.col-top{margin:-4px -6px -4px 0}
+.col-edit:hover,.col-top:hover{background:var(--soft);color:var(--accent)}
+.col-edit svg,.col-top svg{width:16px;height:16px;stroke-width:2}
+.col-count{color:var(--muted);font-size:12px;flex:none;margin-left:auto}
 .errs{padding:8px 19px;font-size:12px;line-height:1.5;color:var(--danger);background:color-mix(in srgb,var(--danger) 10%,transparent);border-bottom:1px solid var(--line)}
 .body{flex:1;overflow-y:auto}
 .empty{padding:22px 19px;font-size:13px;color:var(--muted);line-height:1.7}
@@ -161,6 +163,10 @@ input:focus{border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,va
       <option value="0">手動のみ</option><option value="1">1分ごと</option><option value="3">3分ごと</option>
       <option value="5">5分ごと</option><option value="10">10分ごと</option><option value="30">30分ごと</option>
     </select></div>
+  <div class="setting-row"><span class="setting-label"><svg viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg>表示件数</span>
+    <select id="maxPosts" aria-label="1列に表示する件数">
+      <option value="50">50件</option><option value="100">100件</option>
+    </select></div>
   <button type="button" class="setting-row setting-item" id="accountsBtn"><span class="setting-label"><svg viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>アカウント管理</span></button>
   <button type="button" class="setting-row setting-item" id="exportBtn"><span class="setting-label"><svg viewBox="0 0 24 24"><path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M5 19h14"/></svg>保存</span></button>
   <button type="button" class="setting-row setting-item" id="importBtn"><span class="setting-label"><svg viewBox="0 0 24 24"><path d="M12 15V4M7.5 8.5 12 4l4.5 4.5M5 19h14"/></svg>インポート</span></button>
@@ -184,7 +190,7 @@ const API_SUFFIX = "/statuses";
 const STORAGE_KEY = "econ-news-v1";
 const THEME_KEY = "econNewsTheme";
 const MAX_PER_LIST = 10;      // 1リストに入れられるアカウント数
-const MAX_POSTS = 60;         // 1列に表示する投稿数
+const POST_LIMITS = [50, 100];   // 1列に表示する件数の選択肢
 /* ============================================================ */
 
 const $ = id => document.getElementById(id);
@@ -193,6 +199,7 @@ const INTERVALS = [0, 1, 3, 5, 10, 30];
 
 const ICON_REPOST = '<svg viewBox="0 0 24 24"><path d="M17 1l4 4-4 4"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><path d="M7 23l-4-4 4-4"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg>';
 const ICON_EDIT = '<svg viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L8 18l-4 1 1-4Z"/></svg>';
+const ICON_TOP = '<svg viewBox="0 0 24 24"><path d="M12 19V5"/><path d="M5 12l7-7 7 7"/></svg>';
 const ICON_CLOSE = '<svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>';
 
 function el(tag, cls, text) {
@@ -233,6 +240,7 @@ function defaultState() {
     showReposts: true,
     showReplies: false,
     interval: 5,
+    maxPosts: 50,
   };
 }
 function normalizeHandle(input) {
@@ -260,6 +268,7 @@ function sanitize(o) {
     showReposts: o.showReposts !== false,
     showReplies: o.showReplies === true,
     interval: INTERVALS.includes(o.interval) ? o.interval : d.interval,
+    maxPosts: POST_LIMITS.includes(o.maxPosts) ? o.maxPosts : d.maxPosts,
   };
 }
 function loadState() {
@@ -475,7 +484,7 @@ function feedFor(i) {
     }
   }
   out.sort((x, y) => (y.created_timestamp || 0) - (x.created_timestamp || 0));
-  return { posts: out.slice(0, MAX_POSTS), errs, pending };
+  return { posts: out.slice(0, state.maxPosts), errs, pending };
 }
 
 function renderColumns() {
@@ -491,7 +500,18 @@ function renderColumns() {
     edit.title = "リスト名を変更";
     edit.setAttribute("aria-label", l.name + " の名前を変更");
     edit.onclick = () => openAccounts(i);
-    head.append(el("h2", null, l.name), el("span", "col-count"), edit);
+    const top = el("button", "col-top");
+    top.type = "button";
+    top.innerHTML = ICON_TOP;
+    top.title = "先頭に戻る";
+    top.setAttribute("aria-label", l.name + " の先頭に戻る");
+    top.onclick = () => {
+      const b = col.querySelector(".body");
+      const reduce = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+      if (b.scrollTo) b.scrollTo({ top: 0, behavior: reduce ? "auto" : "smooth" });
+      else b.scrollTop = 0;
+    };
+    head.append(el("h2", null, l.name), edit, el("span", "col-count"), top);
     col.appendChild(head);
     const errs = el("div", "errs");
     errs.hidden = true;
@@ -553,6 +573,8 @@ document.addEventListener("click", e => {
 document.addEventListener("keydown", e => { if (e.key === "Escape") panel.classList.remove("open"); });
 
 $("interval").value = String(state.interval);
+$("maxPosts").value = String(state.maxPosts);
+$("maxPosts").onchange = () => { state.maxPosts = Number($("maxPosts").value); saveState(); renderFeeds(); };
 $("interval").onchange = () => { state.interval = Number($("interval").value); saveState(); resetTimer(); };
 
 $("exportBtn").onclick = () => {
@@ -575,6 +597,7 @@ $("importFile").onchange = () => {
       state = sanitize(JSON.parse(String(r.result)));
       saveState();
       $("interval").value = String(state.interval);
+      $("maxPosts").value = String(state.maxPosts);
       switchSyncs.forEach(f => f());   // スイッチの表示を読み込んだ設定に合わせる
       renderColumns(); renderFeeds(); resetTimer(); refreshAll(true);
       panel.classList.remove("open");
