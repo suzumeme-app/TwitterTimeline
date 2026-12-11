@@ -191,7 +191,9 @@ const STORAGE_KEY = "econ-news-v1";
 const THEME_KEY = "econNewsTheme";
 const MAX_PER_LIST = 10;      // 1リストに入れられるアカウント数
 const POST_LIMITS = [50, 100];   // 1列に表示する件数の選択肢
-const CONCURRENCY = 2;           // 同時に問い合わせる数
+const CONCURRENCY = 1;           // 同時に問い合わせる数（1なら順番に1件ずつ）
+const REQUEST_GAP_MS = 1500;     // 1件ごとに空ける間隔(ms)
+const BUST_CACHE_ON_RETRY = true; // 取り直しのときだけ、毎回別のURLで問い合わせる
 const RETRY_ROUNDS_MS = [30000, 30000];   // 失敗したアカウントを取り直すまでの待ち時間(ms)。1回目・2回目
 const CACHE_KEY = "econ-news-cache-v1";
 const CACHE_TTL_MS = 2 * 60 * 1000;   // この時間内に取得済みなら、ページを開いたとき再取得しない
@@ -346,11 +348,12 @@ function saveCache() {
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
 /* 1回分の問い合わせ。失敗したときは、やり直す価値があるかを e.retry に持たせる */
-async function fetchOnce(handle) {
+async function fetchOnce(handle, bust) {
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), 15000);
   try {
-    const res = await fetch(API_BASE + encodeURIComponent(handle) + API_SUFFIX, { signal: ctrl.signal });
+    const url = API_BASE + encodeURIComponent(handle) + API_SUFFIX + (bust ? "?_=" + Date.now() : "");
+    const res = await fetch(url, { signal: ctrl.signal, cache: bust ? "no-store" : "default" });
     if (!res.ok) {
       let detail = "";
       try {
@@ -382,7 +385,7 @@ async function fetchOnce(handle) {
 /* 1アカウントを1回だけ取得する（やり直しは、全体の取得後にまとめて行う） */
 async function fetchAccount(handle, prev, attempt = 1) {
   try {
-    return { posts: await fetchOnce(handle), error: null, at: Date.now(), tries: attempt };
+    return { posts: await fetchOnce(handle, BUST_CACHE_ON_RETRY && attempt > 1), error: null, at: Date.now(), tries: attempt };
   } catch (e) {
     console.warn("[取得失敗] @" + handle + "（" + attempt + "回目）: " + e.message);
     return { posts: prev ? prev.posts : [], error: e.message, at: prev ? prev.at : 0, tries: attempt };
@@ -416,6 +419,7 @@ async function refreshAll(force, maxAge) {
       cache.set(h, await fetchAccount(h, cache.get(h)));
       saveCache();
       renderFeeds();
+      if (idx < targets.length) await sleep(REQUEST_GAP_MS);
     }
   };
   await Promise.all(Array.from({ length: CONCURRENCY }, worker));
@@ -458,6 +462,7 @@ async function runRetry(handles, round) {
       cache.set(h, await fetchAccount(h, cache.get(h), round + 2));
       saveCache();
       renderFeeds();
+      if (idx < list.length) await sleep(REQUEST_GAP_MS);
     }
   };
   await Promise.all(Array.from({ length: CONCURRENCY }, worker));
