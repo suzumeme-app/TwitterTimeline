@@ -168,6 +168,7 @@ input:focus{border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,va
       <option value="50">50件</option><option value="100">100件</option>
     </select></div>
   <button type="button" class="setting-row setting-item" id="accountsBtn"><span class="setting-label"><svg viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>アカウント管理</span></button>
+  <button type="button" class="setting-row setting-item" id="clearBtn"><span class="setting-label"><svg viewBox="0 0 24 24"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M6 6l1 14h10l1-14"/></svg>保存データを消去</span></button>
   <button type="button" class="setting-row setting-item" id="exportBtn"><span class="setting-label"><svg viewBox="0 0 24 24"><path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M5 19h14"/></svg>保存</span></button>
   <button type="button" class="setting-row setting-item" id="importBtn"><span class="setting-label"><svg viewBox="0 0 24 24"><path d="M12 15V4M7.5 8.5 12 4l4.5 4.5M5 19h14"/></svg>インポート</span></button>
   <input type="file" id="importFile" accept="application/json" hidden>
@@ -193,6 +194,8 @@ const MAX_PER_LIST = 10;      // 1リストに入れられるアカウント数
 const POST_LIMITS = [50, 100];   // 1列に表示する件数の選択肢
 const CONCURRENCY = 2;           // 同時に問い合わせる数
 const CACHE_KEY = "econ-news-cache-v1";
+const KEEP_MS = 24 * 60 * 60 * 1000;   // 取得済みの投稿を保存しておく期間
+const MAX_STORED = 200;                // 1アカウントあたりの保存件数の上限
 const CACHE_TTL_MS = 2 * 60 * 1000;   // この時間内に取得済みなら、ページを開いたとき再取得しない
 /* ============================================================ */
 
@@ -323,6 +326,22 @@ function slim(p) {
   return out;
 }
 
+/* 取得した投稿を、すでに持っている投稿に重ねて蓄積する。
+   今回の取得結果に入っている投稿は常に残し、取得結果から外れた投稿は、最初に取得してから24時間たつまで残す */
+function mergePosts(prevPosts, fresh, now) {
+  const prevMap = new Map((prevPosts || []).map(p => [p.id, p]));
+  const map = new Map();
+  (prevPosts || []).forEach(p => { if (p._s && now - p._s <= KEEP_MS) map.set(p.id, p); });
+  fresh.forEach(p => {
+    const old = prevMap.get(p.id);
+    p._s = (old && old._s) || now;
+    map.set(p.id, p);
+  });
+  return [...map.values()]
+    .sort((x, y) => (y.created_timestamp || 0) - (x.created_timestamp || 0))
+    .slice(0, MAX_STORED);
+}
+
 /* 取得結果をブラウザに保存し、次に開いたときに使い回す */
 function loadCache() {
   try {
@@ -330,16 +349,24 @@ function loadCache() {
     const handles = allHandles();
     Object.keys(o).forEach(h => {
       const e = o[h];
-      if (handles.includes(h) && e && e.at && Array.isArray(e.posts)) cache.set(h, { posts: e.posts, error: null, at: e.at });
+      if (handles.includes(h) && e && e.at && Array.isArray(e.posts)) {
+        e.posts.forEach(p => { if (!p._s) p._s = e.at; });   // 以前の形式の保存データ
+        cache.set(h, { posts: e.posts, error: null, at: e.at });
+      }
     });
   } catch (e) { /* 壊れていたら無視して取り直す */ }
 }
 function saveCache() {
-  try {
-    const o = {};
-    cache.forEach((v, h) => { if (v.at && v.posts.length) o[h] = { at: v.at, posts: v.posts }; });
-    localStorage.setItem(CACHE_KEY, JSON.stringify(o));
-  } catch (e) { /* 容量超過などは無視 */ }
+  for (const cap of [Infinity, 100, 50, 20]) {   // 容量を超えたら、件数を減らして保存し直す
+    try {
+      const o = {};
+      cache.forEach((v, h) => {
+        if (v.at && v.posts.length) o[h] = { at: v.at, posts: cap === Infinity ? v.posts : v.posts.slice(0, cap) };
+      });
+      localStorage.setItem(CACHE_KEY, JSON.stringify(o));
+      return;
+    } catch (e) { /* 次の上限で再試行 */ }
+  }
 }
 
 const sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -383,7 +410,8 @@ async function fetchAccount(handle, prev) {
   let msg = "", retried = false;
   for (let i = 0; i < 2; i++) {
     try {
-      return { posts: await fetchOnce(handle), error: null, at: Date.now() };
+      const now = Date.now();
+      return { posts: mergePosts(prev && prev.posts, await fetchOnce(handle), now), error: null, at: now };
     } catch (e) {
       msg = e.message;
       if (!e.retry || i === 1) break;
@@ -666,6 +694,15 @@ $("maxPosts").value = String(state.maxPosts);
 $("maxPosts").onchange = () => { state.maxPosts = Number($("maxPosts").value); saveState(); renderFeeds(); };
 $("interval").onchange = () => { state.interval = Number($("interval").value); saveState(); resetTimer(); };
 
+$("clearBtn").onclick = () => {
+  if (!confirm("保存した投稿をすべて消去して、取得し直します。よろしいですか？")) return;
+  cache.clear();
+  try { localStorage.removeItem(CACHE_KEY); } catch (e) { /* 無視 */ }
+  panel.classList.remove("open");
+  renderFeeds();
+  refreshAll(true);
+  showToast("保存データを消去しました");
+};
 $("exportBtn").onclick = () => {
   const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
   const url = URL.createObjectURL(blob);
