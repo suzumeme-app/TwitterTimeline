@@ -191,6 +191,9 @@ const STORAGE_KEY = "econ-news-v1";
 const THEME_KEY = "econNewsTheme";
 const MAX_PER_LIST = 10;      // 1リストに入れられるアカウント数
 const POST_LIMITS = [50, 100];   // 1列に表示する件数の選択肢
+const CONCURRENCY = 2;           // 同時に問い合わせる数
+const CACHE_KEY = "econ-news-cache-v1";
+const CACHE_TTL_MS = 2 * 60 * 1000;   // この時間内に取得済みなら、ページを開いたとき再取得しない
 /* ============================================================ */
 
 const $ = id => document.getElementById(id);
@@ -293,6 +296,52 @@ let focusList = -1;
 function changed() { saveState(); dirty = true; }
 
 /* ---------- 取得 ---------- */
+/* 保存サイズを抑えるため、表示に使う項目だけ残す */
+function slim(p) {
+  const au = p.author || {};
+  const m = p.media || {};
+  const photos = (m.photos || []).filter(x => x && x.url).map(x => ({ url: x.url }));
+  const videos = (m.videos || []).filter(x => x && x.thumbnail_url).map(x => ({ thumbnail_url: x.thumbnail_url }));
+  const out = {
+    id: p.id, url: p.url, text: p.text, created_timestamp: p.created_timestamp,
+    author: { name: au.name, screen_name: au.screen_name, avatar_url: au.avatar_url },
+    media: { photos, videos },
+  };
+  if (!photos.length && !videos.length && Array.isArray(m.all)) {
+    out.media.all = m.all.filter(Boolean).map(x => ({ type: x.type, url: x.url, thumbnail_url: x.thumbnail_url }));
+  }
+  if (p.replying_to) out.replying_to = typeof p.replying_to === "object" ? { screen_name: p.replying_to.screen_name } : p.replying_to;
+  if (p.reposted_by) out.reposted_by = { name: p.reposted_by.name, screen_name: p.reposted_by.screen_name };
+  if (p.quote && p.quote.text != null) {
+    const qa = p.quote.author || {};
+    out.quote = { text: String(p.quote.text).slice(0, 200), author: { name: qa.name, screen_name: qa.screen_name } };
+  }
+  if (p.card && p.card.title) {
+    out.card = { url: p.card.url, title: p.card.title, domain: p.card.domain };
+    if (p.card.image && p.card.image.url) out.card.image = { url: p.card.image.url };
+  }
+  return out;
+}
+
+/* 取得結果をブラウザに保存し、次に開いたときに使い回す */
+function loadCache() {
+  try {
+    const o = JSON.parse(localStorage.getItem(CACHE_KEY) || "{}");
+    const handles = allHandles();
+    Object.keys(o).forEach(h => {
+      const e = o[h];
+      if (handles.includes(h) && e && e.at && Array.isArray(e.posts)) cache.set(h, { posts: e.posts, error: null, at: e.at });
+    });
+  } catch (e) { /* 壊れていたら無視して取り直す */ }
+}
+function saveCache() {
+  try {
+    const o = {};
+    cache.forEach((v, h) => { if (v.at && v.posts.length) o[h] = { at: v.at, posts: v.posts }; });
+    localStorage.setItem(CACHE_KEY, JSON.stringify(o));
+  } catch (e) { /* 容量超過などは無視 */ }
+}
+
 async function fetchAccount(handle, prev) {
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), 15000);
@@ -301,12 +350,12 @@ async function fetchAccount(handle, prev) {
     if (!res.ok) throw new Error("HTTP " + res.status);
     const json = await res.json();
     if (!json || !Array.isArray(json.results)) throw new Error("想定外の形式");
-    return { posts: json.results.filter(p => p && p.id), error: null };
+    return { posts: json.results.filter(p => p && p.id).map(slim), error: null, at: Date.now() };
   } catch (e) {
     const msg = e.name === "AbortError" ? "タイムアウト"
       : e.message === "Failed to fetch" ? "通信に失敗（制限・ブロックの可能性）"
       : e.message;
-    return { posts: prev ? prev.posts : [], error: msg };
+    return { posts: prev ? prev.posts : [], error: msg, at: prev ? prev.at : 0 };
   } finally {
     clearTimeout(timer);
   }
@@ -316,11 +365,15 @@ function allHandles() {
   return [...new Set(state.lists.flatMap(l => l.accounts.map(h => h.toLowerCase())))];
 }
 
-async function refreshAll(force) {
+async function refreshAll(force, maxAge) {
   if (refreshing) { rerun = rerun === true || force ? true : false; return; }
   const handles = allHandles();
   for (const k of [...cache.keys()]) if (!handles.includes(k)) cache.delete(k);
-  const targets = force ? handles : handles.filter(h => !cache.has(h));
+  const now = Date.now();
+  const targets = force ? handles : handles.filter(h => {
+    const c = cache.get(h);
+    return !c || (maxAge != null && now - c.at > maxAge);
+  });
   if (targets.length === 0) { renderFeeds(); return; }
 
   refreshing = true;
@@ -332,10 +385,11 @@ async function refreshAll(force) {
     while (idx < targets.length) {
       const h = targets[idx++];
       cache.set(h, await fetchAccount(h, cache.get(h)));
+      saveCache();
       renderFeeds();
     }
   };
-  await Promise.all([worker(), worker(), worker()]);
+  await Promise.all(Array.from({ length: CONCURRENCY }, worker));
   refreshing = false;
   $("reloadBtn").classList.remove("spin");
   const d = new Date();
@@ -723,6 +777,7 @@ $("reloadBtn").onclick = () => refreshAll(true);
 setInterval(renderFeeds, 60000);   // 「○分前」の表示を更新
 
 setTheme(loadTheme());
+loadCache();
 renderColumns();
 renderFeeds();
 resetTimer();
@@ -730,7 +785,9 @@ if (allHandles().length === 0) {
   renderAccounts();
   dlg.showModal();
 } else {
-  refreshAll(true);
+  const newest = Math.max(0, ...[...cache.values()].map(c => c.at || 0));
+  if (newest) { const d = new Date(newest); setStatus("最終更新 " + pad(d.getHours()) + ":" + pad(d.getMinutes()) + "（保存データ）"); }
+  refreshAll(false, CACHE_TTL_MS);   // 2分以内に取得済みのアカウントは再取得しない
 }
 </script>
 </body>
