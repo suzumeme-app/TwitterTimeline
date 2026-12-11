@@ -192,9 +192,7 @@ const THEME_KEY = "econNewsTheme";
 const MAX_PER_LIST = 10;      // 1リストに入れられるアカウント数
 const POST_LIMITS = [50, 100];   // 1列に表示する件数の選択肢
 const CONCURRENCY = 2;           // 同時に問い合わせる数
-const RETRY_DELAYS = [2000, 5000];   // 失敗したとき、1回目・2回目のやり直しまでの待ち時間(ms)
-const BG_RETRY_MS = 10000;           // 更新後も失敗が残ったとき、裏で取り直すまでの待ち時間(ms)
-const BG_DELAYS = [3000];            // 裏での取り直しのやり直し待ち時間(ms)
+const RETRY_ROUNDS_MS = [30000, 30000];   // 失敗したアカウントを取り直すまでの待ち時間(ms)。1回目・2回目
 const CACHE_KEY = "econ-news-cache-v1";
 const CACHE_TTL_MS = 2 * 60 * 1000;   // この時間内に取得済みなら、ページを開いたとき再取得しない
 /* ============================================================ */
@@ -381,22 +379,14 @@ async function fetchOnce(handle) {
   }
 }
 
-/* 失敗したら待ってやり直す（回数と待ち時間は delays で決まる） */
-async function fetchAccount(handle, prev, delays = RETRY_DELAYS) {
-  let msg = "", tries = 0;
-  for (let i = 0; i <= delays.length; i++) {
-    tries++;
-    try {
-      return { posts: await fetchOnce(handle), error: null, at: Date.now() };
-    } catch (e) {
-      msg = e.message;
-      if (!e.retry || i === delays.length) break;
-      await sleep(delays[i]);
-    }
+/* 1アカウントを1回だけ取得する（やり直しは、全体の取得後にまとめて行う） */
+async function fetchAccount(handle, prev, attempt = 1) {
+  try {
+    return { posts: await fetchOnce(handle), error: null, at: Date.now(), tries: attempt };
+  } catch (e) {
+    console.warn("[取得失敗] @" + handle + "（" + attempt + "回目）: " + e.message);
+    return { posts: prev ? prev.posts : [], error: e.message, at: prev ? prev.at : 0, tries: attempt };
   }
-  if (tries > 1) msg += "（" + tries + "回試行しても失敗）";
-  console.warn("[取得失敗] @" + handle + ": " + msg);
-  return { posts: prev ? prev.posts : [], error: msg, at: prev ? prev.at : 0 };
 }
 
 function allHandles() {
@@ -404,8 +394,8 @@ function allHandles() {
 }
 
 async function refreshAll(force, maxAge) {
-  if (refreshing || bgRunning) { rerun = rerun === true || force ? true : false; return; }
-  clearTimeout(bgTimer);
+  if (refreshing || retryRunning) { rerun = rerun === true || force ? true : false; return; }
+  clearTimeout(retryTimer);
   const handles = allHandles();
   for (const k of [...cache.keys()]) if (!handles.includes(k)) cache.delete(k);
   const now = Date.now();
@@ -435,41 +425,48 @@ async function refreshAll(force, maxAge) {
   setStatus("最終更新 " + pad(d.getHours()) + ":" + pad(d.getMinutes()));
   renderFeeds();
   if (rerun != null) { const f = rerun; rerun = null; refreshAll(f); }
-  else scheduleRetryFailed(targets);
+  else scheduleRetry(targets, 0);
 }
 
-/* 更新後も失敗が残ったアカウントを、少し待ってから裏で1回だけ取り直す */
-let bgTimer = null, bgRunning = false;
-function scheduleRetryFailed(handles) {
+/* 全アカウントを1回ずつ取得したあと、失敗したものだけを、時間を空けてまとめて取り直す */
+let retryTimer = null, retryRunning = false;
+function lastUpdatedText() {
+  const d = new Date();
+  return "最終更新 " + pad(d.getHours()) + ":" + pad(d.getMinutes());
+}
+function scheduleRetry(handles, round) {
+  clearTimeout(retryTimer);
+  if (round >= RETRY_ROUNDS_MS.length) return;
   const failed = handles.filter(h => { const c = cache.get(h); return c && c.error; });
   if (!failed.length) return;
-  clearTimeout(bgTimer);
-  bgTimer = setTimeout(() => retryFailed(failed), BG_RETRY_MS);
+  const wait = RETRY_ROUNDS_MS[round];
+  setStatus("失敗 " + failed.length + "件：" + Math.round(wait / 1000) + "秒後に再取得します");
+  retryTimer = setTimeout(() => runRetry(failed, round), wait);
 }
-async function retryFailed(handles) {
-  if (refreshing || bgRunning) return;
+async function runRetry(handles, round) {
+  if (refreshing || retryRunning) return;
   const current = allHandles();
   const list = handles.filter(h => { const c = cache.get(h); return c && c.error && current.includes(h); });
   if (!list.length) return;
-  bgRunning = true;
+  retryRunning = true;
   $("reloadBtn").classList.add("spin");
   setStatus("失敗分を再取得中…");
   let idx = 0;
   const worker = async () => {
     while (idx < list.length) {
       const h = list[idx++];
-      cache.set(h, await fetchAccount(h, cache.get(h), BG_DELAYS));
+      cache.set(h, await fetchAccount(h, cache.get(h), round + 2));
       saveCache();
       renderFeeds();
     }
   };
   await Promise.all(Array.from({ length: CONCURRENCY }, worker));
-  bgRunning = false;
+  retryRunning = false;
   $("reloadBtn").classList.remove("spin");
-  const d = new Date();
-  setStatus("最終更新 " + pad(d.getHours()) + ":" + pad(d.getMinutes()));
+  setStatus(lastUpdatedText());
   renderFeeds();
   if (rerun != null) { const f = rerun; rerun = null; refreshAll(f); }
+  else scheduleRetry(list, round + 1);
 }
 
 function setStatus(t) { statusEl.textContent = t; }
@@ -602,7 +599,7 @@ function feedFor(i) {
   for (const h of state.lists[i].accounts) {
     const c = cache.get(h.toLowerCase());
     if (!c) { pending = true; continue; }
-    if (c.error) errs.push({ h, msg: c.error });
+    if (c.error) errs.push({ h, msg: c.error + (c.tries > 1 ? "（" + c.tries + "回試行しても失敗）" : "") });
     for (const p of c.posts) {
       if (!state.showReposts && p.reposted_by) continue;
       if (!state.showReplies && p.replying_to) continue;
